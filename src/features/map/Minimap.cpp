@@ -23,6 +23,7 @@
 #include "features/camera/CameraSessions.h"
 #include "features/camera/ViewFeet.h"
 #include "features/visuals/PackImage.h"
+#include "features/visuals/BlockHighlightHooks.h"
 #include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
@@ -199,6 +200,10 @@ struct State {
     std::vector<std::uint8_t> slime;
     unsigned slimeComposes = ~0u;
     information::SlimeChunkCache slimeCache;
+    // Block highlight's recorded blocks, copied when they change.
+    std::vector<visuals::highlight::Mark> ores;
+    std::uint64_t oreRevision = 0;
+    int oreDimension = -1;
     struct Key {
         double x = NAN, z = NAN, yaw = NAN;
         int zoom = -1, pixels = 0;
@@ -225,6 +230,7 @@ struct State {
             bool operator==(Mark const&) const = default;
         };
         std::vector<Mark> marks;
+        std::vector<Mark> ores; // Block highlight's blocks, in their By type colors
         struct Outline {
             std::array<Point, 4> corners;
             std::uint32_t color;
@@ -944,6 +950,19 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             state.slime = slimeMask(transform, centerX, centerZ, blocks, pixels, state.slimeCache);
             state.slimeComposes = state.composes;
         }
+        // Block highlight's blocks as small dots under the marks. A ring of
+        // 0.75 of the map's width keeps a turned map's corners filled.
+        if (auto published = Runtime::instance().snapshot();
+            published && published->visuals.blockHighlight && published->visuals.highlightOnMaps) {
+            if (view->dimension != state.oreDimension) { state.oreDimension = view->dimension; state.oreRevision = 0; }
+            visuals::highlight::marks(view->dimension, state.oreRevision, state.ores);
+            for (auto const& m : state.ores) {
+                double x = m.cell.x + .5, z = m.cell.z + .5;
+                if (std::abs(x - centerX) > blocks * .75 || std::abs(z - centerZ) > blocks * .75) continue;
+                auto p = worldToPixel(transform, centerX, centerZ, x, z, blocks, pixels);
+                overlay.ores.push_back({std::round(p.x), std::round(p.y), m.color});
+            }
+        }
         if (settings.waypoints && marks.waypoints) {
             auto set = waypoints::current();
             double margin = 6 * marker;
@@ -983,7 +1002,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             || !(std::abs(overlay.angle - shown.angle) < .004) || !(std::abs(overlay.x - shown.x) < .25)
             || !(std::abs(overlay.y - shown.y) < .25) || overlay.camera != shown.camera
             || !(std::abs(overlay.cameraAngle - shown.cameraAngle) < .004) || overlay.slime != shown.slime
-            || overlay.dots != shown.dots || overlay.marks != shown.marks
+            || overlay.dots != shown.dots || overlay.marks != shown.marks || overlay.ores != shown.ores
             || overlay.outlines != shown.outlines;
         if (redraw && !state.terrain.empty()) {
             state.image = state.terrain;
@@ -993,6 +1012,8 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                     if (state.slime[i]) state.image[i] = washPixel(state.image[i], waypointColors[3], state.slime[i] == slimeBorder ? .55f : .3f);
             // The look agreed in docs/demos/minimap.html, smaller on wide maps.
             double unit = marker * dotScale(blocksAcross(zoom));
+            for (auto const& ore : overlay.ores)
+                drawDot(state.image, pixels, ore.x + .5, ore.y + .5, 1.5 * unit, unit, waypointColors[static_cast<size_t>(clampColor(ore.color))], 1.f);
             for (auto const& outline : overlay.outlines) {
                 double width = std::max(1.0, 1.5 * marker);
                 if (!outline.ring.empty()) drawPolygonOutline(state.image, pixels, outline.ring, outline.color, width, settings.round, 0);

@@ -47,6 +47,8 @@ void settingsStoreTests() {
               "the highlight color loads by name and the strength is clamped");
         check(decodeSettings(R"({"visuals":{"highlightColor":"bytype"}})").visuals.highlightColor == visuals::highlight::Look::ByType,
               "the By type look loads");
+        check(none.highlightOnMaps && !decodeSettings(R"({"visuals":{"highlightOnMaps":false}})").visuals.highlightOnMaps,
+              "Show on maps defaults on and loads off");
         check(decodeSettings(R"({"visuals":{"highlightColor":"teal"}})").visuals.highlightColor == visuals::highlight::Look::Rainbow,
               "an unknown highlight color falls back to the rainbow");
     }

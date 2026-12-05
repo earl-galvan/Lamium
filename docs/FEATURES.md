@@ -167,7 +167,10 @@ block name only, so deepslate ores are their own types. With many blocks in view
 The ore key (unbound by default) lists every ore type at once, deepslate and
 Nether ores and lit redstone ore included, or removes them all when every one
 is listed. Color "By type" draws each type still, in its own color: ores take
-one near their own, other types the next color in turn.
+one near their own, other types the next color in turn. Show on maps (on by
+default) also puts the highlighted blocks as small dots in those colors on the
+minimap and the world map; right-click a dot on the world map for the usual
+menu at that block, so Add waypoint here takes its exact coordinates.
 Some servers may treat Through walls as unfair. On servers with anti-xray,
 ores the server hides or fakes are highlighted as they were sent.
 

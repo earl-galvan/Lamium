@@ -351,6 +351,7 @@ Make the block types you pick glow in rainbow colors or one color, so they stand
 | Setting | Default | Description |
 |---|---|---|
 | Through walls | Off | Also show the glowing faces behind walls, fainter. Only faces you could see with FreeCamera count: a face touching air, water or another see-through block. Blocks buried on every side still never show. |
+| Show on maps | On | Also mark the highlighted blocks as small dots on the minimap and the world map, in their By type colors. Only blocks in the chunks your game has loaded show. |
 | Color | Rainbow | Rainbow flows across the world and pulses. A single color stays still and costs less: its glow is not rebuilt every frame. By type gives each block type its own still color; ores take one near their own. |
 | Strength | 50% | How strongly the glowing faces are colored. 50% is the standard look; at 0% only the edges show. Range: 0 to 100 |
 | Highlight the aimed block type (again to remove) | — | Runs once per press. |

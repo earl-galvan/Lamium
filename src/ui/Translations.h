@@ -80,6 +80,8 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"help.blockHighlight", "Make the block types you pick glow in rainbow colors or one color, so they stand out far away and in the dark. Aim at a block and press the key to add or remove its type.", "選んだ種類のブロックを虹色か 1 色で光らせ、遠くや暗い所でも目立たせます。ブロックを狙ってキーを押すと、その種類を追加・削除します。"},
     {"highlightThroughWalls", "Through walls", "壁越しにも表示"},
     {"help.visuals.highlightThroughWalls", "Also show the glowing faces behind walls, fainter. Only faces you could see with FreeCamera count: a face touching air, water or another see-through block. Blocks buried on every side still never show.", "壁の向こうにある光る面も薄く表示します。対象はフリーカメラで見える面だけ（空気・水などの透けるブロックに面した面）で、周りをすべて埋められたブロックは今まで通り表示しません。"},
+    {"highlightOnMaps", "Show on maps", "地図にも表示"},
+    {"help.visuals.highlightOnMaps", "Also mark the highlighted blocks as small dots on the minimap and the world map, in their By type colors. Only blocks in the chunks your game has loaded show.", "ハイライトしたブロックをミニマップとワールドマップにも小さな点で表示します（色は種類別の色）。表示されるのは読み込み済みのチャンクにあるブロックだけです。"},
     {"highlightColorRow", "Color: {}", "色: {}"},
     {"highlightColor.rainbow", "Rainbow", "虹色"},
     {"highlightColor.byType", "By type", "種類別"},

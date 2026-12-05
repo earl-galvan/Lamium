@@ -429,6 +429,7 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::visuals, &Settings::Visuals::connectedPaneCorners>("visuals.connectedPaneCorners", "connectedTextures", "connectedPaneCorners"),
     toggle<&Settings::visuals, &Settings::Visuals::blockHighlight>("visuals.blockHighlight", "blockHighlight", "blockHighlight"),
     toggle<&Settings::visuals, &Settings::Visuals::highlightThroughWalls>("visuals.highlightThroughWalls", "blockHighlight", "highlightThroughWalls"),
+    toggle<&Settings::visuals, &Settings::Visuals::highlightOnMaps>("visuals.highlightOnMaps", "blockHighlight", "highlightOnMaps"),
     choice<&Settings::visuals, &Settings::Visuals::highlightColor, visuals::highlight::lookLabels>("visuals.highlightColor", "blockHighlight", "highlightColorRow"),
     {"visuals.highlightStrength", "blockHighlight", "highlightStrength",
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.visuals.highlightStrength); },

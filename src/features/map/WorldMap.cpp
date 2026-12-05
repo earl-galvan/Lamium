@@ -20,6 +20,7 @@
 #include "features/information/SlimeChunk.h"
 #include <tuple>
 #include "app/Runtime.h"
+#include "features/visuals/BlockHighlightHooks.h"
 #include "ui/ScrollDrag.h"
 #include "ui/DataNotice.h"
 #include "ui/Localization.h"
@@ -193,6 +194,12 @@ struct State {
     std::optional<Menu> menu;
     std::vector<Hit> hits;
     std::vector<ScreenMark> markers; // every mark as last drawn, for the cursor
+    // Block highlight's blocks: copied when they change, and as last drawn.
+    std::vector<visuals::highlight::Mark> oreMarks;
+    std::uint64_t oreRevision = 0;
+    int oreDimension = -1;
+    struct OreDot { float x, y; int wx, wy, wz; };
+    std::vector<OreDot> ores;
     std::vector<AreaMark> areas;     // placements and shapes drawn in this dimension (L-139)
     std::vector<AreaMark> allAreas;  // the same before the layer switches, for the side panel (L-204)
     bool kindMenu = false;           // The side panel's layer menu is open.
@@ -847,9 +854,31 @@ Hit const* hitAt(float x, float y) {
     return nullptr;
 }
 std::optional<MarkKey> markerAt(float x, float y) { return markAt(state.markers, x, y); }
+// The highlighted block dot under (x, y): the nearest within 4 units, the
+// highest of a column stacked on one spot.
+State::OreDot const* oreAt(float x, float y) {
+    State::OreDot const* best = nullptr;
+    float bestDistance = 4;
+    for (auto const& dot : state.ores) {
+        float d = std::hypot(dot.x - x, dot.y - y);
+        if (d < bestDistance || (best && d == bestDistance && dot.wy > best->wy)) { best = &dot; bestDistance = d; }
+    }
+    return best;
+}
 void openMenu(float x, float y) {
     if (auto mark = markerAt(x, y)) {
         state.menu = Menu{menuKind(*mark), x, y, *mark};
+        return;
+    }
+    // A highlighted block: the ground menu at the block itself, so "Add
+    // waypoint here" takes its real coordinates.
+    if (auto const* ore = oreAt(x, y)) {
+        Menu menu{MenuKind::Ground, x, y};
+        menu.worldX = ore->wx;
+        menu.worldY = ore->wy;
+        menu.worldZ = ore->wz;
+        menu.known = true;
+        state.menu = menu;
         return;
     }
     int wx = blockFloor(state.view.worldX(x)), wz = blockFloor(state.view.worldZ(y));
@@ -1235,12 +1264,35 @@ void drawNames(MinecraftUIRenderContext& context, std::vector<MarkName> const& n
         if (wanted) smallLabel(context, name.cx, name.y, name.text, name.color);
     }
 }
+// Block highlight's blocks as small dots in their By type colors, under the
+// marks; one batched draw per color.
+void drawOres(MinecraftUIRenderContext& context) {
+    state.ores.clear();
+    auto published = Runtime::instance().snapshot();
+    if (!published || !published->visuals.blockHighlight || !published->visuals.highlightOnMaps) return;
+    if (state.dimension != state.oreDimension) { state.oreDimension = state.dimension; state.oreRevision = 0; }
+    visuals::highlight::marks(state.dimension, state.oreRevision, state.oreMarks);
+    auto const& view = state.view;
+    std::array<std::vector<ui::ImageRect>, waypointColors.size()> byColor;
+    std::vector<ui::ImageRect> shade;
+    for (auto const& m : state.oreMarks) {
+        float x = static_cast<float>(view.screenX(m.cell.x + .5)), y = static_cast<float>(view.screenY(m.cell.z + .5));
+        if (x < -2 || y < -2 || x > view.width + 2 || y > view.height + 2) continue;
+        state.ores.push_back({x, y, m.cell.x, m.cell.y, m.cell.z});
+        shade.push_back({x - 1.5f, y - 1.5f, 3, 3});
+        byColor[static_cast<size_t>(clampColor(m.color))].push_back({x - 1, y - 1, 2, 2});
+    }
+    if (!shade.empty()) ui::fills(context, shade, ui::palette::shade, .85f);
+    for (size_t c = 0; c < byColor.size(); ++c)
+        if (!byColor[c].empty()) ui::fills(context, byColor[c], rgb(waypointColors[c]));
+}
 void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& settings) {
     auto& view = state.view;
     state.markers.clear();
     std::vector<MarkName> names;
     drawSlimeChunks(context);
     drawAreas(context, names);
+    drawOres(context);
     // A footprint whose provider turned off, or whose entry is gone, takes
     // its selection and menu with it; one only switched off on the map stays
     // selectable from the side panel (L-204).

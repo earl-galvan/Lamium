@@ -285,6 +285,7 @@ struct Settings {
         bool blockHighlight = false; // Designated block types tinted in the terrain mesh (L-320)
         std::vector<visuals::highlight::Entry> highlightBlocks;
         bool highlightThroughWalls = false; // Recorded (exposed) faces also drawn faint behind terrain (L-320, 2026-11-09)
+        bool highlightOnMaps = true;        // Recorded blocks as dots on the minimap and the world map (fork, 2026-12-05)
         visuals::highlight::Look highlightColor = visuals::highlight::Look::Rainbow; // L-320, 2026-11-09
         int highlightStrength = visuals::highlight::defaultStrength; // percent, 0-100
         bool hideWeather = true;

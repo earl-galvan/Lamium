@@ -77,6 +77,8 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"help.blockHighlight", "讓選定種類的方塊以彩虹色或一種顏色發光，在遠處和黑暗中也很醒目。準心對準方塊按下按鍵即可加入或移除該種類。"},
     {"highlightThroughWalls", "穿透牆壁顯示"},
     {"help.visuals.highlightThroughWalls", "牆壁後方的發光面也會以較淡的顏色顯示。只包括用「靈魂出竅」看得到的面（接觸空氣、水等透明方塊的面），四周都被包住的方塊仍然不會顯示。"},
+    {"highlightOnMaps", "在地圖上顯示"},
+    {"help.visuals.highlightOnMaps", "同時在小地圖和世界地圖上以小點標出醒目標示的方塊，顏色為依種類的顏色。只顯示遊戲已載入區塊中的方塊。"},
     {"highlightColorRow", "顏色: {}"},
     {"highlightColor.rainbow", "彩虹"},
     {"highlightColor.byType", "依種類"},
