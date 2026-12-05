@@ -115,7 +115,7 @@ void translationTests() {
                 || entry.key == "worldMap.fixedY" || entry.key == "worldMap.followingY" || entry.key == "confirm.deleteCount")
                 rendered = std::vformat(pattern, std::make_format_args(remaining));
             else if (entry.key == "shape.x" || entry.key == "shape.y" || entry.key == "shape.z"
-                || entry.key == "magnification" || entry.key == "hitboxDistance" || entry.key == "freeCameraSpeed" || entry.key == "edgeMargin"
+                || entry.key == "magnification" || entry.key == "hitboxDistance" || entry.key == "freeCameraSpeed" || entry.key == "mapOreRadius" || entry.key == "mapOreMinY" || entry.key == "mapOreMaxY" || entry.key == "edgeMargin"
                 || entry.key == "mapWaypointDistance" || entry.key == "mapWaypointArrival" || entry.key == "schematicOutlineDistance"
                 || entry.key == "schematicGhostSize" || entry.key == "schematicGhostOpacity")
                 rendered = std::vformat(pattern, std::make_format_args(number));
