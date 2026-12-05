@@ -52,4 +52,21 @@ inline std::optional<std::uint64_t> parseSeed(std::string_view text) {
 // The atlas works in squares of 256 blocks; a biome is kept per 4 blocks.
 inline constexpr int regionBlocks = 256, biomeStep = 4, biomeCells = regionBlocks / biomeStep;
 inline constexpr int regionOf(int block) { return block >= 0 ? block / regionBlocks : -((-block + regionBlocks - 1) / regionBlocks); }
+// Zoomed out, a region of level L covers regionBlocks << L blocks with the same
+// cells, so far views cost no more than near ones. Structures stop at
+// structureLevels (a far region would test thousands of places).
+inline constexpr int maxLevel = 7, structureLevels = 2;
+inline constexpr int levelBlocks(int level) { return regionBlocks << level; }
+inline constexpr int regionOf(int block, int level) {
+    int const b = levelBlocks(level);
+    return block >= 0 ? block / b : -((-block + b - 1) / b);
+}
+// The least level at which a span of `blocks` across both ways needs at most `limit` regions.
+inline int levelFor(double blocksX, double blocksZ, int limit) {
+    for (int level = 0; level < maxLevel; ++level) {
+        double b = levelBlocks(level);
+        if ((blocksX / b + 2) * (blocksZ / b + 2) <= limit) return level;
+    }
+    return maxLevel;
+}
 } // namespace lamium::map::seeds

@@ -240,7 +240,8 @@ where chunks are loaded, and a structure's name and X/Z under the pointer.
 Overworld biomes are taken at the predicted surface height. Right-click a
 structure for a waypoint named "<structure> (predicted)" at its predicted
 X/Z, on the recorded ground or else at your height; right-click elsewhere for
-one named after the biome there. Zoomed far out the world map shows neither.
+one named after the biome there. Zoomed out, the seed map is drawn coarser;
+structures show up to about 1 km regions per image, then ask to zoom in.
 The log names the seed used (`Seed atlas: seed ...`).
 
 #### Waypoints

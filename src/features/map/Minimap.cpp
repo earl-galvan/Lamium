@@ -1002,7 +1002,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         if (settings.seedAtlas && onMinimap(settings.seedShownOn) && (settings.seedBiomes || settings.seedStructures)) {
             if (auto seed = seeds::seed(client)) {
                 double reach = blocks * .75;
-                seeds::regions(*seed, view->dimension, seeds::regionOf(static_cast<int>(std::floor(centerX - reach))),
+                seeds::regions(*seed, view->dimension, 0, seeds::regionOf(static_cast<int>(std::floor(centerX - reach))),
                                seeds::regionOf(static_cast<int>(std::floor(centerX + reach))),
                                seeds::regionOf(static_cast<int>(std::floor(centerZ - reach))),
                                seeds::regionOf(static_cast<int>(std::floor(centerZ + reach))), state.seedRegions);

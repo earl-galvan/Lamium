@@ -900,16 +900,18 @@ std::optional<MarkKey> markerAt(float x, float y) { return markAt(state.markers,
 // highest of a column stacked on one spot.
 // The seed atlas (experimental) on this map.
 bool seedAtlasShown(Settings::Map const& map) { return map.seedAtlas && onWorldMap(map.seedShownOn); }
-// The regions on screen into state.seedRegions; none when more than the biome images could show.
+// The regions on screen into state.seedRegions, at the level that keeps them
+// within the biome images' slots (coarser zoomed out).
+int seedLevel = 0;
 void seedRegionsInView(std::uint64_t seed) {
     auto const& view = state.view;
-    auto region = [](double block) { return seeds::regionOf(static_cast<int>(std::floor(block))); };
-    int x0 = region(view.worldX(0)), x1 = region(view.worldX(view.width)), z0 = region(view.worldZ(0)), z1 = region(view.worldZ(view.height));
-    if ((x1 - x0 + 1) * (z1 - z0 + 1) > biomeSlotCount) { state.seedRegions.clear(); return; }
-    seeds::regions(seed, state.dimension, x0, x1, z0, z1, state.seedRegions);
+    double left = view.worldX(0), right = view.worldX(view.width), top = view.worldZ(0), bottom = view.worldZ(view.height);
+    seedLevel = seeds::levelFor(right - left, bottom - top, biomeSlotCount * 3 / 4);
+    auto region = [](double block) { return seeds::regionOf(static_cast<int>(std::floor(block)), seedLevel); };
+    seeds::regions(seed, state.dimension, seedLevel, region(left), region(right), region(top), region(bottom), state.seedRegions);
 }
 struct BiomeSlot {
-    std::optional<std::tuple<std::uint64_t, int, int, int, int>> key; // seed, dimension, region x, z, opacity
+    std::optional<std::tuple<std::uint64_t, int, int, int, int, int>> key; // seed, dimension, level, region x, z, opacity
     bool uploaded = false;
     double used = 0;
     unsigned readyAt = 0;
@@ -1259,7 +1261,7 @@ void drawSeedBiomes(MinecraftUIRenderContext& context) {
     std::array<bool, biomeSlotCount> usedNow{};
     for (auto const& region : state.seedRegions) {
         if (region->biomes.empty()) continue;
-        std::tuple key{region->seed, region->dimension, region->rx, region->rz, published->map.seedOpacity};
+        std::tuple key{region->seed, region->dimension, region->level, region->rx, region->rz, published->map.seedOpacity};
         int index = -1;
         for (int i = 0; i < biomeSlotCount; ++i)
             if (biomeSlots[static_cast<size_t>(i)].key == key) { index = i; break; }
@@ -1289,7 +1291,7 @@ void drawSeedBiomes(MinecraftUIRenderContext& context) {
         slot.used = time;
         usedNow[static_cast<size_t>(index)] = true;
         if (tileFrame < slot.readyAt) continue;
-        double b = seeds::regionBlocks;
+        double b = seeds::levelBlocks(region->level);
         float sx0 = static_cast<float>(snapToPixel(view.screenX(region->rx * b), state.pixelsPerUnit));
         float sx1 = static_cast<float>(snapToPixel(view.screenX((region->rx + 1) * b), state.pixelsPerUnit));
         float sy0 = static_cast<float>(snapToPixel(view.screenY(region->rz * b), state.pixelsPerUnit));
@@ -1592,7 +1594,7 @@ std::string infoRowText(Target target) {
     if (slime && on && !slimeDrawable()) text += "  " + ui::translated("worldMap.slimeZoomIn");
     if (seedInfo(target) && on) {
         if (!state.client || !seeds::seed(*state.client)) text += "  " + ui::translated("worldMap.seedNone");
-        else if (state.seedRegions.empty()) text += "  " + ui::translated("worldMap.slimeZoomIn");
+        else if (target == Target::InfoStructures && seedLevel > seeds::structureLevels) text += "  " + ui::translated("worldMap.slimeZoomIn");
     }
     return text;
 }

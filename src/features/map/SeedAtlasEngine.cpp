@@ -30,7 +30,7 @@ constexpr int version = MC_NEWEST;
 // About 4 kB of biomes and a few marks each.
 constexpr std::size_t cacheLimit = 1024, queueLimit = 256;
 
-using Key = std::tuple<std::uint64_t, int, int, int>; // seed, dimension, rx, rz
+using Key = std::tuple<std::uint64_t, int, int, int, int>; // seed, dimension, level, rx, rz
 struct Entry {
     RegionPtr region;
     std::uint64_t used = 0;
@@ -47,9 +47,9 @@ int cubiomesDimension(int dimension) { return dimension == 1 ? DIM_NETHER : dime
 int floorDiv(int v, int b) { return v >= 0 ? v / b : -((-v + b - 1) / b); }
 
 RegionPtr build(Generator& g, Key const& key) {
-    auto [seed, dimension, rx, rz] = key;
-    auto region = std::make_shared<Region>(Region{seed, dimension, rx, rz, {}, {}});
-    int const x0 = rx * regionBlocks, z0 = rz * regionBlocks;
+    auto [seed, dimension, level, rx, rz] = key;
+    auto region = std::make_shared<Region>(Region{seed, dimension, level, rx, rz, {}, {}});
+    int const size = levelBlocks(level), x0 = rx * size, z0 = rz * size, every = 1 << level;
     Range r{};
     r.scale = biomeStep;
     r.x = x0 / biomeStep;
@@ -58,7 +58,21 @@ RegionPtr build(Generator& g, Key const& key) {
     r.sz = biomeCells;
     r.y = 64 / biomeStep;
     r.sy = 1;
-    if (dimension == 0) {
+    if (level > 0) {
+        // One sample per cell, each `every` biome cells apart.
+        region->biomes.resize(static_cast<std::size_t>(biomeCells * biomeCells));
+        for (int cz = 0; cz < biomeCells; ++cz)
+            for (int cx = 0; cx < biomeCells; ++cx) {
+                int x = r.x + cx * every, z = r.z + cz * every, y = r.y;
+                if (dimension == 0) {
+                    float height = 64;
+                    if (mapApproxHeight(&height, nullptr, &g, nullptr, x, z, 1, 1) == 0)
+                        y = std::max(static_cast<int>(std::floor(height)), 63) / biomeStep;
+                }
+                int id = getBiomeAt(&g, biomeStep, x, y, z);
+                region->biomes[static_cast<std::size_t>(cz * biomeCells + cx)] = static_cast<std::uint8_t>(std::clamp(id, 0, 255));
+            }
+    } else if (dimension == 0) {
         // The Overworld's biome at its surface, as the game names the biome
         // where one stands: 1.18 biomes change with height (caves, peaks).
         // Water stands at sea level.
@@ -81,16 +95,16 @@ RegionPtr build(Generator& g, Key const& key) {
         }
         free(cells);
     }
-    for (std::size_t i = 0; i < structureCount; ++i) {
+    for (std::size_t i = 0; i < structureCount && level <= structureLevels; ++i) {
         if (structureDimensions[i] != dimension) continue;
         StructureConfig config{};
         if (!getStructureConfig(cubiomesTypes[i], version, &config) || config.regionSize <= 0) continue;
         int const span = config.regionSize * 16;
-        for (int sz = floorDiv(z0, span); sz <= floorDiv(z0 + regionBlocks - 1, span); ++sz)
-            for (int sx = floorDiv(x0, span); sx <= floorDiv(x0 + regionBlocks - 1, span); ++sx) {
+        for (int sz = floorDiv(z0, span); sz <= floorDiv(z0 + size - 1, span); ++sz)
+            for (int sx = floorDiv(x0, span); sx <= floorDiv(x0 + size - 1, span); ++sx) {
                 Pos pos{};
                 if (!getStructurePos(cubiomesTypes[i], version, seed, sx, sz, &pos)) continue;
-                if (pos.x < x0 || pos.x >= x0 + regionBlocks || pos.z < z0 || pos.z >= z0 + regionBlocks) continue;
+                if (pos.x < x0 || pos.x >= x0 + size || pos.z < z0 || pos.z >= z0 + size) continue;
                 if (!isViableStructurePos(cubiomesTypes[i], &g, pos.x, pos.z, 0)) continue;
                 region->marks.push_back({pos.x, pos.z, static_cast<Structure>(i)});
             }
@@ -111,7 +125,7 @@ void run() {
         lock.unlock();
         RegionPtr region;
         try {
-            auto [seed, dimension, rx, rz] = key;
+            auto [seed, dimension, level, rx, rz] = key;
             if (applied != std::pair{seed, dimension}) {
                 setupGenerator(&g, version, 0);
                 applySeed(&g, cubiomesDimension(dimension), seed);
@@ -156,7 +170,7 @@ void stop() {
     queue.clear();
 }
 
-void regions(std::uint64_t seed, int dimension, int rx0, int rx1, int rz0, int rz1, std::vector<RegionPtr>& out) {
+void regions(std::uint64_t seed, int dimension, int level, int rx0, int rx1, int rz0, int rz1, std::vector<RegionPtr>& out) {
     out.clear();
     bool asked = false;
     {
@@ -167,14 +181,14 @@ void regions(std::uint64_t seed, int dimension, int rx0, int rx1, int rz0, int r
         std::vector<Key> missing;
         for (int rz = rz0; rz <= rz1; ++rz)
             for (int rx = rx0; rx <= rx1; ++rx) {
-                Key key{seed, dimension, rx, rz};
+                Key key{seed, dimension, level, rx, rz};
                 if (auto it = cache.find(key); it != cache.end()) {
                     it->second.used = ++clock;
                     out.push_back(it->second.region);
                 } else missing.push_back(key);
             }
         std::sort(missing.begin(), missing.end(), [&](Key const& a, Key const& b) {
-            auto d = [&](Key const& k) { return std::max(std::abs(std::get<2>(k) - cx), std::abs(std::get<3>(k) - cz)); };
+            auto d = [&](Key const& k) { return std::max(std::abs(std::get<3>(k) - cx), std::abs(std::get<4>(k) - cz)); };
             return d(a) > d(b);
         });
         for (auto const& key : missing) ask(key);
@@ -186,7 +200,7 @@ void regions(std::uint64_t seed, int dimension, int rx0, int rx1, int rz0, int r
 std::optional<int> biomeAt(std::uint64_t seed, int dimension, int x, int z) {
     std::vector<RegionPtr> one;
     int const rx = regionOf(x), rz = regionOf(z);
-    regions(seed, dimension, rx, rx, rz, rz, one);
+    regions(seed, dimension, 0, rx, rx, rz, rz, one);
     if (one.empty() || one.front()->biomes.empty()) return std::nullopt;
     int const cx = (x - rx * regionBlocks) / biomeStep, cz = (z - rz * regionBlocks) / biomeStep;
     return one.front()->biomes[static_cast<std::size_t>(cz * biomeCells + cx)];

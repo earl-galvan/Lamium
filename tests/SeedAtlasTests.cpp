@@ -11,6 +11,9 @@ void seedAtlasTests() {
     check(regionOf(0) == 0 && regionOf(255) == 0 && regionOf(256) == 1 && regionOf(-1) == -1 && regionOf(-256) == -1
               && regionOf(-257) == -2,
           "regions are 256 blocks, rounding down below zero");
+    check(regionOf(1023, 2) == 0 && regionOf(1024, 2) == 1 && regionOf(-1, 2) == -1, "a level-2 region is 1024 blocks");
+    check(levelFor(1000, 600, 36) == 0 && levelFor(5000, 3000, 36) == 2 && levelFor(1e9, 1e9, 36) == maxLevel,
+          "zoomed out, the level rises until the regions fit, up to the last");
     lamium::Settings::Map map;
     auto filter = structureFilter(map);
     bool all = true;

@@ -15,7 +15,7 @@ struct Mark {
 };
 struct Region {
     std::uint64_t seed;
-    int dimension, rx, rz;
+    int dimension, level, rx, rz; // rx, rz in regions of this level
     std::vector<std::uint8_t> biomes; // biomeCells x biomeCells ids, row by row (z), empty when it failed
     std::vector<Mark> marks;
 };
@@ -25,7 +25,7 @@ void start();
 void stop();
 // The regions of the square [rx0, rx1] x [rz0, rz1] (region numbers) that are
 // ready, into `out`; the others are queued, the latest asked first. Any thread.
-void regions(std::uint64_t seed, int dimension, int rx0, int rx1, int rz0, int rz1, std::vector<RegionPtr>& out);
+void regions(std::uint64_t seed, int dimension, int level, int rx0, int rx1, int rz0, int rz1, std::vector<RegionPtr>& out);
 // The biome at a block if its region is ready (it is queued otherwise).
 std::optional<int> biomeAt(std::uint64_t seed, int dimension, int x, int z);
 // A biome's map color (packed as map::packColor) and its name ("Dark forest").
