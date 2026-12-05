@@ -18,7 +18,7 @@ side = "client"
 platform = "win-x64"
 
 [variants."".deps]
-"github.com/LiteLDev/LeviLamina" = ">=26.60.8 <26.61.0"
+"github.com/LiteLDev/LeviLamina" = ">=26.60.13 <26.61.0"
 
 [[variants."".assets]]
 type = "zip"
@@ -30,7 +30,7 @@ side = "client"
 platform = "win-x64"
 
 [variants.client.deps]
-"github.com/LiteLDev/LeviLamina" = ">=26.60.8 <26.61.0"
+"github.com/LiteLDev/LeviLamina" = ">=26.60.13 <26.61.0"
 
 [[variants.client.assets]]
 type = "zip"

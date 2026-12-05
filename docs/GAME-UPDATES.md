@@ -30,15 +30,13 @@ A path that writes game memory or relies on a meaning a rebuild cannot check
 asks `versionSensitiveAllowed(capabilities::Id::...)` (`app/Versions.h`).
 `app/Capabilities.h` owns the typed definitions, feature/partial-loss mapping,
 compatibility policy, runtime stage and reason. All native adapters use one
-loader policy: series 26.60, minimum patch 4; later patches do not need an
+loader policy: series 26.60, minimum patch 13; later patches do not need an
 allowlist edit. This is not a promise that a patch cannot break an ABI: each
 adapter retains its target, ownership and contract checks.
 
-`lip.toml` depends on `>=26.60.8 <26.61.0`: the series, from 26.60.8, the first
-LeviLamina that is a lip.toml package (its client build is in the default
-variant; the default variant of 26.60.7 and older is the server build). So
-LeviLauncher installs need 26.60.8, above the minimum patch; a manual install
-still runs from the minimum, which the README states. `Check-Capabilities.ps1`
+`lip.toml` depends on `>=26.60.13 <26.61.0`: the series from the minimum patch
+(26.60.8 was the first LeviLamina that is a lip.toml package, its client
+build in the default variant). `Check-Capabilities.ps1`
 requires the range to stay in the series and start no lower than the minimum.
 On a patch below the minimum gated capabilities stay vanilla, and whether the
 DLL loads there at all is unchecked.
@@ -61,6 +59,9 @@ LeviLamina's own types.
   minimum rose because 26.60.4 fixes the crash log at exit (L-314,
   LeviLamina#1869), so the README no longer lists it; bedrock-runtime-data is
   v26.60.5-client.11.
+- 2026-12-06 (fork): SDK 26.60.13 and minimum loader 26.60.13 are the same
+  version, so no import check is needed; bedrockdata v26.60.5-client.21. The
+  26.60.13 sources moved to `src/common/common` and `src/client/common`.
 
 The shared verified Minecraft executable is 1.26.60.05, checked in game on
 2026-11-04 (L-305). An unverified

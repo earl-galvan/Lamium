@@ -22,14 +22,14 @@
 ## 支持环境
 
 - Lamium 0.10.4。这是 0.x 的早期版本，设置界面中标有“实验”的功能仍在调整。
-- Minecraft 基岩版 1.26.60.05，LeviLamina Client 26.60.4 或更高（26.60 系列；通过 LeviLauncher 安装需 26.60.8 或更高），Windows x64。
+- Minecraft 基岩版 1.26.60.05，LeviLamina Client 26.60.13 或更高（26.60 系列），Windows x64。
 - 在 Lamium 尚未验证的游戏版本上，依赖游戏的部分（例如夜视的亮度、边缘保护、连接纹理、蓝图的虚影方块）保持原版。设置界面、开关提示和进入世界时的提示会说明哪些功能已暂停。
 
 ## 安装
 
 **LeviLauncher（推荐）**：
 
-1. 将 Minecraft 1.26.60.05 并装有 LeviLamina Client 26.60.8 或更高的实例设为当前实例（Current Instance）。
+1. 将 Minecraft 1.26.60.05 并装有 LeviLamina Client 26.60.13 或更高的实例设为当前实例（Current Instance）。
 2. 在 LeviLauncher 主页的 Content Download 中打开 **LeviMC Mods**。
 3. 搜索 `Lamium` 并打开。
 4. 点击 **Install**。旧版本在 Versions 标签页中。
@@ -41,7 +41,7 @@
 
 **手动安装 ZIP（备用）**：
 
-1. 为 Minecraft 1.26.60.05 安装 LeviLamina Client 26.60.4 或更高。
+1. 为 Minecraft 1.26.60.05 安装 LeviLamina Client 26.60.13 或更高。
 2. 从 [Releases](https://github.com/amatouhake/Lamium/releases) 下载 `Lamium-<version>-client-windows-x64.zip`。
 3. 解压，使 `Lamium.dll` 和 `manifest.json` 位于 `<instance>/mods/Lamium/`。覆盖旧版本解压会保留 `config/`，请不要先删除该文件夹。自 0.2.0 起 ZIP 中不含 `Lamium.pdb`；符号文件是单独的 `Lamium-<version>-client-windows-x64.pdb.zip`，只在分析崩溃地址时需要。
 4. 启动 Minecraft，进入世界，按 `L` 打开 Lamium 设置。

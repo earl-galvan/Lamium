@@ -32,8 +32,8 @@ experimental in the settings are still settling (see
 [Known issues](#known-issues)). Runtime evidence and
 remaining gaps are tracked in [validation status](docs/VALIDATION.md).
 
-Supported: Minecraft Bedrock 1.26.60.05, LeviLamina Client 26.60.4 or later
-(26.60 series; LeviLauncher installs need 26.60.8 or later), Windows x64. Android support is not currently planned: it
+Supported: Minecraft Bedrock 1.26.60.05, LeviLamina Client 26.60.13 or later
+(26.60 series), Windows x64. Android support is not currently planned: it
 would be a separate ARM64 port, not a repackaged build. On a game version
 Lamium has not been checked on, the parts that depend on it (for example
 Night Vision's light, Edge Guard, Connected Textures, ghost blocks) stay
@@ -44,7 +44,7 @@ say which features are paused.
 
 **LeviLauncher (recommended).**
 
-1. Make an instance of Minecraft 1.26.60.05 with LeviLamina Client 26.60.8
+1. Make an instance of Minecraft 1.26.60.05 with LeviLamina Client 26.60.13
    or later the current instance.
 2. On LeviLauncher's home page, open **LeviMC Mods** under Content Download.
 3. Search for `Lamium` and open it.
@@ -65,7 +65,7 @@ update LeviLamina past 26.60.7 because an installed mod requires
 
 **Manual ZIP (fallback).**
 
-1. Install LeviLamina Client 26.60.4 or later for Minecraft 1.26.60.05.
+1. Install LeviLamina Client 26.60.13 or later for Minecraft 1.26.60.05.
 2. Download `Lamium-<version>-client-windows-x64.zip` from the
    [Releases](https://github.com/amatouhake/Lamium/releases) page.
 3. Extract it so that `Lamium.dll` and `manifest.json` end up in
@@ -221,7 +221,7 @@ continuing.
 
 ## Build
 
-Target: Windows x64, Minecraft 1.26.60.05, LeviLamina Client v26.60.4.
+Target: Windows x64, Minecraft 1.26.60.05, LeviLamina Client v26.60.13.
 Install Visual Studio Build Tools with the Windows SDK and C++ toolchain, LLVM
 (clang-cl), Git and xmake. Dependencies are resolved by xmake; no sibling
 project or machine-specific configuration is required.

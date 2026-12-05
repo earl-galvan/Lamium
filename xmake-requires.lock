@@ -3,12 +3,12 @@
         version = "1.0"
     },
     ["windows|x64"] = {
-        ["bedrockdata v26.60.5-client.11#f56260b5"] = {
+        ["bedrockdata v26.60.5-client.21#f56260b5"] = {
             repo = {
-                commit = "5902bb6748f703e2dd66b205c70851d67c5a3fa5",
+                commit = "2a0d9b49dad4c61d01f441d87a2ad3a4acdae364",
                 url = "https://github.com/LiteLDev/xmake-repo.git"
             },
-            version = "v26.60.5-client.11"
+            version = "v26.60.5-client.21"
         },
         ["cmake#f56260b5"] = {
             repo = {
@@ -88,8 +88,8 @@
             },
             version = "0.6.1"
         },
-        ["levilamina-client-sdk 26.60.4#16fb575b"] = {
-            version = "26.60.4"
+        ["levilamina-client-sdk 26.60.13#16fb575b"] = {
+            version = "26.60.13"
         },
         ["magic_enum v0.9.7#f56260b5"] = {
             repo = {

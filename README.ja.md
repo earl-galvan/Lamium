@@ -22,14 +22,14 @@
 ## 対応環境
 
 - Lamium 0.10.4。0.x の初期リリースで、設定画面で「試験的」の印が付いた機能はまだ仕様が固まっていません。
-- Minecraft Bedrock 1.26.60.05、LeviLamina Client 26.60.4 以降（26.60 系。LeviLauncher で入れる場合は 26.60.8 以降）、Windows x64。
+- Minecraft Bedrock 1.26.60.05、LeviLamina Client 26.60.13 以降（26.60 系）、Windows x64。
 - 確認していないゲームのバージョンでは、ゲームに依存する部分（暗視の明るさ、落下防止、つながるテクスチャ、設計図のゴーストなど）はバニラのままになります。どの機能が止まっているかは、設定画面、切り替え通知、ワールドに入ったときの通知で知らせます。
 
 ## 入れ方
 
 **LeviLauncher（おすすめ）**:
 
-1. Minecraft 1.26.60.05 に LeviLamina Client 26.60.8 以降を入れたインスタンスを、現在のインスタンス（Current Instance）にします。
+1. Minecraft 1.26.60.05 に LeviLamina Client 26.60.13 以降を入れたインスタンスを、現在のインスタンス（Current Instance）にします。
 2. LeviLauncher のホーム画面で、Content Download の **LeviMC Mods** を開きます。
 3. `Lamium` を検索して開きます。
 4. **Install** を押します。前のバージョンは Versions タブにあります。
@@ -41,7 +41,7 @@
 
 **ZIP から手で入れる（代わりの方法）**:
 
-1. Minecraft 1.26.60.05 用の LeviLamina Client 26.60.4 以降を入れます。
+1. Minecraft 1.26.60.05 用の LeviLamina Client 26.60.13 以降を入れます。
 2. [Releases](https://github.com/amatouhake/Lamium/releases) から `Lamium-<version>-client-windows-x64.zip` をダウンロードします。
 3. `Lamium.dll` と `manifest.json` が `<instance>/mods/Lamium/` に入るように展開します。古いものの上に展開すれば `config/` は残るので、先にフォルダを消さないでください。0.2.0 から ZIP に `Lamium.pdb` は入っていません。シンボルは別のファイル（`Lamium-<version>-client-windows-x64.pdb.zip`）で、クラッシュの場所を読むときだけ使います。
 4. Minecraft を起動してワールドに入り、`L` で Lamium の設定画面を開きます。
