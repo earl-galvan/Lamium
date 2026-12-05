@@ -230,6 +230,12 @@ struct Settings {
         int marksShownOn = 0, radarShownOn = 0;
         bool worldMapSlime = false; // Slime chunks (L-232): the heading's switch.
         int slimeShownOn = 1;
+        // Ore atlas (fork): ores read from received chunks, on the maps.
+        bool oreAtlas = false;
+        int oreShownOn = 0;
+        int oreRadius = 32;              // Blocks around the player that are scanned.
+        int oreMinY = -64, oreMaxY = 320; // Scanned heights.
+        bool oreCoal = true, oreCopper = true, oreIron = true, oreGold = true, oreRedstone = true, oreLapis = true, oreDiamond = true, oreEmerald = true, oreQuartz = true, oreNetherGold = true, oreAncientDebris = true;
         int worldMapList = 0; // The side panel's list (L-204): 0 waypoints, 1 schematics, 2 shapes.
     } map;
     struct Schematic {
@@ -507,7 +513,10 @@ struct Settings {
         map.waypointMeasure = std::clamp(map.waypointMeasure, 0, 1);
         map.caveView = std::clamp(map.caveView, 0, 2);
         map.netherView = std::clamp(map.netherView, 0, 3);
-        for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn}) *shownOn = map::clampShownOn(*shownOn);
+        for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn, &map.oreShownOn}) *shownOn = map::clampShownOn(*shownOn);
+        map.oreRadius = std::clamp(map.oreRadius / 16 * 16, 16, 256);
+        map.oreMinY = std::clamp(map.oreMinY, -64, 320);
+        map.oreMaxY = std::clamp(map.oreMaxY, map.oreMinY, 320);
         if (!std::isfinite(map.waypointDistance)) map.waypointDistance = 0;
         map.waypointDistance = std::clamp(std::round(map.waypointDistance / 100) * 100, 0.f, 10000.f);
         if (!std::isfinite(map.waypointArrival)) map.waypointArrival = 6;

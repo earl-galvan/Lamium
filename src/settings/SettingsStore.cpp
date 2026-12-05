@@ -355,7 +355,20 @@ Json encode(Settings const& settings) {
                  {"worldMapSchematics", settings.map.worldMapSchematics}, {"worldMapShapes", settings.map.worldMapShapes},
                  {"worldMapSlime", settings.map.worldMapSlime}, {"worldMapList", settings.map.worldMapList},
                  {"mapMarks", settings.map.mapMarks}, {"marksShownOn", settings.map.marksShownOn},
-                 {"radarShownOn", settings.map.radarShownOn}, {"slimeShownOn", settings.map.slimeShownOn}}},
+                 {"radarShownOn", settings.map.radarShownOn}, {"slimeShownOn", settings.map.slimeShownOn},
+                 {"oreAtlas", settings.map.oreAtlas}, {"oreShownOn", settings.map.oreShownOn},
+                 {"oreRadius", settings.map.oreRadius}, {"oreMinY", settings.map.oreMinY}, {"oreMaxY", settings.map.oreMaxY},
+                 {"oreCoal", settings.map.oreCoal},
+                 {"oreCopper", settings.map.oreCopper},
+                 {"oreIron", settings.map.oreIron},
+                 {"oreGold", settings.map.oreGold},
+                 {"oreRedstone", settings.map.oreRedstone},
+                 {"oreLapis", settings.map.oreLapis},
+                 {"oreDiamond", settings.map.oreDiamond},
+                 {"oreEmerald", settings.map.oreEmerald},
+                 {"oreQuartz", settings.map.oreQuartz},
+                 {"oreNetherGold", settings.map.oreNetherGold},
+                 {"oreAncientDebris", settings.map.oreAncientDebris}}},
         {"schematic", {{"enabled", settings.schematic.enabled}, {"hud", settings.schematic.hud},
                        {"planMaterials", settings.schematic.planMaterials},
                        {"hudVerify", settings.schematic.hudVerify}, {"hudMaterials", settings.schematic.hudMaterials},
@@ -660,6 +673,22 @@ Settings decodeSettings(std::string_view text) {
         value.map.mapMarks = settingsValue(map, "mapMarks", value.map.mapMarks);
         value.map.radarShownOn = settingsValue(map, "radarShownOn", value.map.radarShownOn);
         value.map.slimeShownOn = settingsValue(map, "slimeShownOn", value.map.slimeShownOn);
+        value.map.oreAtlas = settingsValue(map, "oreAtlas", value.map.oreAtlas);
+        value.map.oreShownOn = settingsValue(map, "oreShownOn", value.map.oreShownOn);
+        value.map.oreRadius = settingsValue(map, "oreRadius", value.map.oreRadius);
+        value.map.oreMinY = settingsValue(map, "oreMinY", value.map.oreMinY);
+        value.map.oreMaxY = settingsValue(map, "oreMaxY", value.map.oreMaxY);
+        value.map.oreCoal = settingsValue(map, "oreCoal", value.map.oreCoal);
+        value.map.oreCopper = settingsValue(map, "oreCopper", value.map.oreCopper);
+        value.map.oreIron = settingsValue(map, "oreIron", value.map.oreIron);
+        value.map.oreGold = settingsValue(map, "oreGold", value.map.oreGold);
+        value.map.oreRedstone = settingsValue(map, "oreRedstone", value.map.oreRedstone);
+        value.map.oreLapis = settingsValue(map, "oreLapis", value.map.oreLapis);
+        value.map.oreDiamond = settingsValue(map, "oreDiamond", value.map.oreDiamond);
+        value.map.oreEmerald = settingsValue(map, "oreEmerald", value.map.oreEmerald);
+        value.map.oreQuartz = settingsValue(map, "oreQuartz", value.map.oreQuartz);
+        value.map.oreNetherGold = settingsValue(map, "oreNetherGold", value.map.oreNetherGold);
+        value.map.oreAncientDebris = settingsValue(map, "oreAncientDebris", value.map.oreAncientDebris);
         value.map.radar = settingsValue(map, "radar", value.map.radar);
         value.map.radarPlayers = settingsValue(map, "radarPlayers", value.map.radarPlayers);
         value.map.radarHostile = settingsValue(map, "radarHostile", value.map.radarHostile);

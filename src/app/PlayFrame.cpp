@@ -1,6 +1,7 @@
 #include "app/PlayFrame.h"
 #include "app/Runtime.h"
 #include "features/map/Minimap.h"
+#include "features/map/OreAtlasScan.h"
 #include "features/map/SavedData.h"
 #include "features/map/WaypointSession.h"
 #include "features/schematic/GhostRenderer.h"
@@ -19,6 +20,7 @@ void playFrame(IClientInstance& client) {
     auto const snapshot = Runtime::instance().snapshot();
     auto const& runtime = *snapshot;
     map::record(client, runtime.map);
+    map::ores::record(client, runtime.map);
     // Waypoints off is all of it off: no death point, nothing reached (L-319).
     map::waypoints::frame(runtime.map.waypoints && runtime.map.waypointsDeath, runtime.map.waypointsDeathTemporary,
                           ui::translated("waypoint.deathName"));

@@ -65,6 +65,7 @@
 #include "features/information/FrameTiming.h"
 #include "features/information/TargetInfo.h"
 #include "features/map/Minimap.h"
+#include "features/map/OreAtlasScan.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/MapStore.h"
 #include "features/map/WaypointMarkers.h"
@@ -171,6 +172,7 @@ Feature const features[] = {
     {"Frame profile diagnostics", started<stages::start>, stages::stop},
     {"Target icons", started<information::startTargetIcons>, information::stopTargetIcons},
     {"Minimap", started<map::start>, map::stop},
+    {"Ore atlas", started<map::ores::start>, map::ores::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},
     {"World map store", started<map::store::start>, map::store::stop},
     {"Waypoint markers", started<map::markers::start>, map::markers::stop},

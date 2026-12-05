@@ -21,6 +21,7 @@
 #include <tuple>
 #include "app/Runtime.h"
 #include "features/visuals/BlockHighlightHooks.h"
+#include "features/map/OreAtlasScan.h"
 #include "ui/ScrollDrag.h"
 #include "ui/DataNotice.h"
 #include "ui/Localization.h"
@@ -150,6 +151,8 @@ struct Menu {
     MarkKey mark{}; // Any but Ground: the mark it was opened on.
     int worldX = 0, worldY = 0, worldZ = 0;
     bool known = false; // Ground: the height came from the saved map.
+    std::string name;   // Ground on a marker: the new waypoint's name and palette color.
+    int color = -1;
     bool armed = false; // Delete pressed once.
 };
 MenuKind menuKind(MarkKey mark) {
@@ -198,7 +201,11 @@ struct State {
     std::vector<visuals::highlight::Mark> oreMarks;
     std::uint64_t oreRevision = 0;
     int oreDimension = -1;
-    struct OreDot { float x, y; int wx, wy, wz; };
+    // A dot's block; an ore atlas dot also names its ore and color for the waypoint.
+    struct OreDot { float x, y; int wx, wy, wz; int color = -1; std::string_view nameKey; };
+    std::vector<ores::Hit> atlasHits;
+    std::uint64_t atlasRevision = 0;
+    int atlasDimension = -1;
     std::vector<OreDot> ores;
     std::vector<AreaMark> areas;     // placements and shapes drawn in this dimension (L-139)
     std::vector<AreaMark> allAreas;  // the same before the layer switches, for the side panel (L-204)
@@ -809,8 +816,9 @@ Request chooseMenu(int item) {
         auto& d = request.draft;
         d.x = menu.worldX; d.y = menu.worldY; d.z = menu.worldZ;
         d.dimension = state.dimension;
-        d.color = nextColor(set.lastColor);
-        d.name = defaultWaypointName(set.waypoints, [](int n) { return ui::translated("waypoint.defaultName", n); });
+        d.color = menu.color >= 0 ? menu.color : nextColor(set.lastColor);
+        d.name = !menu.name.empty() ? menu.name
+                                    : defaultWaypointName(set.waypoints, [](int n) { return ui::translated("waypoint.defaultName", n); });
         return request;
     }
     if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
@@ -878,6 +886,10 @@ void openMenu(float x, float y) {
         menu.worldY = ore->wy;
         menu.worldZ = ore->wz;
         menu.known = true;
+        if (!ore->nameKey.empty()) {
+            menu.name = ui::translated(ore->nameKey);
+            menu.color = ore->color;
+        }
         state.menu = menu;
         return;
     }
@@ -1269,18 +1281,30 @@ void drawNames(MinecraftUIRenderContext& context, std::vector<MarkName> const& n
 void drawOres(MinecraftUIRenderContext& context) {
     state.ores.clear();
     auto published = Runtime::instance().snapshot();
-    if (!published || !published->visuals.blockHighlight || !published->visuals.highlightOnMaps) return;
-    if (state.dimension != state.oreDimension) { state.oreDimension = state.dimension; state.oreRevision = 0; }
-    visuals::highlight::marks(state.dimension, state.oreRevision, state.oreMarks);
+    if (!published) return;
     auto const& view = state.view;
     std::array<std::vector<ui::ImageRect>, waypointColors.size()> byColor;
     std::vector<ui::ImageRect> shade;
-    for (auto const& m : state.oreMarks) {
-        float x = static_cast<float>(view.screenX(m.cell.x + .5)), y = static_cast<float>(view.screenY(m.cell.z + .5));
-        if (x < -2 || y < -2 || x > view.width + 2 || y > view.height + 2) continue;
-        state.ores.push_back({x, y, m.cell.x, m.cell.y, m.cell.z});
+    auto dot = [&](int bx, int by, int bz, int color, std::string_view nameKey) {
+        float x = static_cast<float>(view.screenX(bx + .5)), y = static_cast<float>(view.screenY(bz + .5));
+        if (x < -2 || y < -2 || x > view.width + 2 || y > view.height + 2) return;
+        state.ores.push_back({x, y, bx, by, bz, color, nameKey});
         shade.push_back({x - 1.5f, y - 1.5f, 3, 3});
-        byColor[static_cast<size_t>(clampColor(m.color))].push_back({x - 1, y - 1, 2, 2});
+        byColor[static_cast<size_t>(clampColor(color))].push_back({x - 1, y - 1, 2, 2});
+    };
+    if (published->visuals.blockHighlight && published->visuals.highlightOnMaps) {
+        if (state.dimension != state.oreDimension) { state.oreDimension = state.dimension; state.oreRevision = 0; }
+        visuals::highlight::marks(state.dimension, state.oreRevision, state.oreMarks);
+        for (auto const& m : state.oreMarks) dot(m.cell.x, m.cell.y, m.cell.z, m.color, {});
+    }
+    // The ore atlas after Block highlight: on the same block its dot wins the right click.
+    if (published->map.oreAtlas && onWorldMap(published->map.oreShownOn)) {
+        if (state.dimension != state.atlasDimension) { state.atlasDimension = state.dimension; state.atlasRevision = 0; }
+        ores::hits(state.dimension, state.atlasRevision, state.atlasHits);
+        for (auto const& h : state.atlasHits) {
+            auto ore = static_cast<size_t>(h.ore);
+            dot(h.x, h.y, h.z, ores::oreColors[ore], ores::oreKeys[ore]);
+        }
     }
     if (!shade.empty()) ui::fills(context, shade, ui::palette::shade, .85f);
     for (size_t c = 0; c < byColor.size(); ++c)

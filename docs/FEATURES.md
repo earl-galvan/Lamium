@@ -214,6 +214,16 @@ first). On Bedrock they depend only on the chunk, so the same rule holds in
 every world and on servers. Slimes spawn there below Y 40 (on a block at Y 38 or
 lower) at any light level. The Info HUD's slime chunk line is its own setting.
 
+#### Ore atlas
+
+Ores as dots on the maps, in one color per ore, read from the chunks the game
+has received around you (16 to 256 blocks, a Y range, a switch per ore). Buried
+ores show too, only ores that exist in the world, nothing predicted. A mined ore
+leaves the maps at once. Right-click a dot on the world map to add a waypoint at
+the ore's exact block, named and colored after the ore. Off by default. Some
+servers may treat it as unfair; a server with anti-xray sends hidden or fake
+ores, so dots there can be missing or wrong.
+
 #### Waypoints
 
 Waypoints, with one added where you die, shown on the maps and in the world,

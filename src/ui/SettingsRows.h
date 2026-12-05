@@ -33,7 +33,7 @@ inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", 
 inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
 inline constexpr std::string_view handStatus[] = {"durabilityHud", "inventoryHud", "usedSlots", "offhandSlot", "saturation", "statusEffects"};
 inline constexpr std::string_view inWorld[] = {"chunkBorders", "hitboxes", "lightOverlay", "shapes", "blockHighlight"};
-inline constexpr std::string_view map[] = {"minimap", "mapText", "mapMarks", "radar", "slimeChunks", "waypoints", "worldMap"};
+inline constexpr std::string_view map[] = {"minimap", "mapText", "mapMarks", "radar", "slimeChunks", "oreAtlas", "waypoints", "worldMap"};
 inline constexpr std::string_view schematics[] = {"schematic", "schematicMenu", "schematicRepeat", "schematicLook", "schematicCheck", "schematicAssist", "schematicHud",
     "schematicMove", "schematicPlacement", "schematicLayers", "schematicShow", "schematicSave", "schematicScreen"};
 inline constexpr std::string_view itemScreens[] = {"previews", "itemDetails", "englishSearch", "sorting", "transfer", "lockedTrades",
@@ -137,6 +137,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"mapMarks", "feature.mapMarks", "help.mapMarks", "map.mapMarks", true, input::Action::ToggleMapMarks},
     {"radar", "feature.radar", "help.radar", "map.radar", true, input::Action::ToggleRadar},
     {"slimeChunks", "feature.slimeChunks", "help.slimeChunks", "map.worldMapSlime", false, input::Action::ToggleSlimeChunks},
+    {"oreAtlas", "feature.oreAtlas", "help.oreAtlas", "map.oreAtlas", false, input::Action::ToggleOreAtlas},
     {"waypoints", "feature.waypoints", "help.waypoints", "map.waypoints", true, input::Action::ToggleWaypoints},
     {"worldMap", "feature.worldMap", "help.worldMap", "", true, input::Action::OpenWorldMap},
     {"schematic", "feature.schematic", "help.schematic", "schematic.enabled", true, input::Action::ToggleSchematic},

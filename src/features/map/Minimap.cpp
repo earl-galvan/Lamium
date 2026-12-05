@@ -24,6 +24,7 @@
 #include "features/camera/ViewFeet.h"
 #include "features/visuals/PackImage.h"
 #include "features/visuals/BlockHighlightHooks.h"
+#include "features/map/OreAtlasScan.h"
 #include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
@@ -204,6 +205,10 @@ struct State {
     std::vector<visuals::highlight::Mark> ores;
     std::uint64_t oreRevision = 0;
     int oreDimension = -1;
+    // The ore atlas's hits, copied when they change.
+    std::vector<ores::Hit> atlasHits;
+    std::uint64_t atlasRevision = 0;
+    int atlasDimension = -1;
     struct Key {
         double x = NAN, z = NAN, yaw = NAN;
         int zoom = -1, pixels = 0;
@@ -961,6 +966,17 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                 if (std::abs(x - centerX) > blocks * .75 || std::abs(z - centerZ) > blocks * .75) continue;
                 auto p = worldToPixel(transform, centerX, centerZ, x, z, blocks, pixels);
                 overlay.ores.push_back({std::round(p.x), std::round(p.y), m.color});
+            }
+        }
+        // The ore atlas: ores read from received chunks, in their ore's color.
+        if (settings.oreAtlas && onMinimap(settings.oreShownOn)) {
+            if (view->dimension != state.atlasDimension) { state.atlasDimension = view->dimension; state.atlasRevision = 0; }
+            ores::hits(view->dimension, state.atlasRevision, state.atlasHits);
+            for (auto const& h : state.atlasHits) {
+                double x = h.x + .5, z = h.z + .5;
+                if (std::abs(x - centerX) > blocks * .75 || std::abs(z - centerZ) > blocks * .75) continue;
+                auto p = worldToPixel(transform, centerX, centerZ, x, z, blocks, pixels);
+                overlay.ores.push_back({std::round(p.x), std::round(p.y), ores::oreColors[static_cast<size_t>(h.ore)]});
             }
         }
         if (settings.waypoints && marks.waypoints) {

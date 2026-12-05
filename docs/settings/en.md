@@ -429,6 +429,30 @@ Shade slime chunks green on the maps, in the Overworld. They depend only on the 
 |---|---|---|
 | Shown on | World map | Which maps show slime chunks: the minimap, the world map, or both. The world map at first: a wash always on the minimap is busy. |
 
+#### Ore atlas
+
+State: Off
+
+Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores.
+
+| Setting | Default | Description |
+|---|---|---|
+| Shown on | Both | Which maps show the ores: the minimap, the world map, or both. |
+| Scan radius | 32 blocks | How far around you chunks are read for ores. A wider radius takes longer to fill. Range: 16 to 256 |
+| Lowest height | -64 | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. Range: -64 to 320 |
+| Highest height | 320 | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. Range: -64 to 320 |
+| Coal | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Copper | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Iron | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Gold | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Redstone | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Lapis lazuli | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Diamond | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Emerald | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Nether quartz | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Nether gold | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+| Ancient debris | On | Show ores on the maps, read from the chunks your game has received: real blocks only, buried ones included. Ores cannot be predicted from the seed on Bedrock. Mined ores leave the maps at once. Servers with anti-xray hide or fake ores. |
+
 #### Waypoints *Exp.*
 
 State: On
