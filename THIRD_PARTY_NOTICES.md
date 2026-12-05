@@ -35,6 +35,14 @@ mod by Lamium's author, copyright 2026 amatouhake, published under the MIT Licen
 The code Lamium adapted from these three earlier mods was written by
 Lamium's author, who licenses it in Lamium under LGPL-3.0-only.
 
+## cubiomes-bedrock
+
+The Seed atlas predicts biomes and structures with an unmodified copy of
+[cubiomes-bedrock](https://github.com/FragrantResult186/cubiomes-bedrock)
+(commit `080d1f3`), in `third_party/cubiomes-bedrock`, compiled in.
+Copyright (c) 2020 Cubitect, MIT License; the full text is in
+[licenses/cubiomes-bedrock-MIT.txt](licenses/cubiomes-bedrock-MIT.txt).
+
 ## JSON for Modern C++
 
 Settings serialization uses [nlohmann/json](https://github.com/nlohmann/json)

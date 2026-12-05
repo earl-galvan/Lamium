@@ -20,6 +20,7 @@ static code end up inside `Lamium.dll`, so their notices ship with it.
 | --- | --- | --- | --- |
 | Minecraft Bedrock Edition | Game the mod runs in; nothing is bundled | Not at all | Proprietary (Minecraft EULA) |
 | [LeviLamina](https://github.com/LiteLDev/LeviLamina) | Client mod loader, API and SDK headers | Headers compiled in; `LeviLamina.dll` linked dynamically through an import library generated from the official release DLL (`packages/`) | LGPL-3.0 |
+| [cubiomes-bedrock `080d1f3`](https://github.com/FragrantResult186/cubiomes-bedrock/tree/080d1f3332f5ff027a360fc781160c891865b92b) | Seed atlas: biomes and structure positions from the seed (rules up to Bedrock 26.40) | Unmodified C sources in `third_party/cubiomes-bedrock`, a static library compiled in | MIT; notice in THIRD_PARTY_NOTICES.md |
 | [nlohmann/json v3.12.0](https://github.com/nlohmann/json/tree/v3.12.0) | Settings and data serialization | Header-only xmake package, compiled in | MIT; notice in THIRD_PARTY_NOTICES.md |
 | [Zstandard v1.5.7](https://github.com/facebook/zstd/tree/v1.5.7) | Map region compression | Static xmake package, compiled in | BSD-3-Clause option; notice in THIRD_PARTY_NOTICES.md |
 | SDK libraries | Header-only and support libraries the SDK depends on | Headers compiled in where used | See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |

@@ -368,7 +368,27 @@ Json encode(Settings const& settings) {
                  {"oreEmerald", settings.map.oreEmerald},
                  {"oreQuartz", settings.map.oreQuartz},
                  {"oreNetherGold", settings.map.oreNetherGold},
-                 {"oreAncientDebris", settings.map.oreAncientDebris}}},
+                 {"oreAncientDebris", settings.map.oreAncientDebris},
+                 {"seedAtlas", settings.map.seedAtlas}, {"seedBiomes", settings.map.seedBiomes},
+                 {"seedStructures", settings.map.seedStructures}, {"seedShownOn", settings.map.seedShownOn},
+                 {"seedVillage", settings.map.seedVillage},
+                 {"seedDesertPyramid", settings.map.seedDesertPyramid},
+                 {"seedJungleTemple", settings.map.seedJungleTemple},
+                 {"seedSwampHut", settings.map.seedSwampHut},
+                 {"seedIgloo", settings.map.seedIgloo},
+                 {"seedOceanRuin", settings.map.seedOceanRuin},
+                 {"seedShipwreck", settings.map.seedShipwreck},
+                 {"seedMonument", settings.map.seedMonument},
+                 {"seedMansion", settings.map.seedMansion},
+                 {"seedOutpost", settings.map.seedOutpost},
+                 {"seedRuinedPortal", settings.map.seedRuinedPortal},
+                 {"seedAncientCity", settings.map.seedAncientCity},
+                 {"seedTrailRuins", settings.map.seedTrailRuins},
+                 {"seedTrialChambers", settings.map.seedTrialChambers},
+                 {"seedNetherPortal", settings.map.seedNetherPortal},
+                 {"seedFortress", settings.map.seedFortress},
+                 {"seedBastion", settings.map.seedBastion},
+                 {"seedEndCity", settings.map.seedEndCity}}},
         {"schematic", {{"enabled", settings.schematic.enabled}, {"hud", settings.schematic.hud},
                        {"planMaterials", settings.schematic.planMaterials},
                        {"hudVerify", settings.schematic.hudVerify}, {"hudMaterials", settings.schematic.hudMaterials},
@@ -689,6 +709,28 @@ Settings decodeSettings(std::string_view text) {
         value.map.oreQuartz = settingsValue(map, "oreQuartz", value.map.oreQuartz);
         value.map.oreNetherGold = settingsValue(map, "oreNetherGold", value.map.oreNetherGold);
         value.map.oreAncientDebris = settingsValue(map, "oreAncientDebris", value.map.oreAncientDebris);
+        value.map.seedAtlas = settingsValue(map, "seedAtlas", value.map.seedAtlas);
+        value.map.seedBiomes = settingsValue(map, "seedBiomes", value.map.seedBiomes);
+        value.map.seedStructures = settingsValue(map, "seedStructures", value.map.seedStructures);
+        value.map.seedShownOn = settingsValue(map, "seedShownOn", value.map.seedShownOn);
+        value.map.seedVillage = settingsValue(map, "seedVillage", value.map.seedVillage);
+        value.map.seedDesertPyramid = settingsValue(map, "seedDesertPyramid", value.map.seedDesertPyramid);
+        value.map.seedJungleTemple = settingsValue(map, "seedJungleTemple", value.map.seedJungleTemple);
+        value.map.seedSwampHut = settingsValue(map, "seedSwampHut", value.map.seedSwampHut);
+        value.map.seedIgloo = settingsValue(map, "seedIgloo", value.map.seedIgloo);
+        value.map.seedOceanRuin = settingsValue(map, "seedOceanRuin", value.map.seedOceanRuin);
+        value.map.seedShipwreck = settingsValue(map, "seedShipwreck", value.map.seedShipwreck);
+        value.map.seedMonument = settingsValue(map, "seedMonument", value.map.seedMonument);
+        value.map.seedMansion = settingsValue(map, "seedMansion", value.map.seedMansion);
+        value.map.seedOutpost = settingsValue(map, "seedOutpost", value.map.seedOutpost);
+        value.map.seedRuinedPortal = settingsValue(map, "seedRuinedPortal", value.map.seedRuinedPortal);
+        value.map.seedAncientCity = settingsValue(map, "seedAncientCity", value.map.seedAncientCity);
+        value.map.seedTrailRuins = settingsValue(map, "seedTrailRuins", value.map.seedTrailRuins);
+        value.map.seedTrialChambers = settingsValue(map, "seedTrialChambers", value.map.seedTrialChambers);
+        value.map.seedNetherPortal = settingsValue(map, "seedNetherPortal", value.map.seedNetherPortal);
+        value.map.seedFortress = settingsValue(map, "seedFortress", value.map.seedFortress);
+        value.map.seedBastion = settingsValue(map, "seedBastion", value.map.seedBastion);
+        value.map.seedEndCity = settingsValue(map, "seedEndCity", value.map.seedEndCity);
         value.map.radar = settingsValue(map, "radar", value.map.radar);
         value.map.radarPlayers = settingsValue(map, "radarPlayers", value.map.radarPlayers);
         value.map.radarHostile = settingsValue(map, "radarHostile", value.map.radarHostile);

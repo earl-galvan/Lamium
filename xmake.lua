@@ -244,6 +244,18 @@ if not has_config("vs_runtime") then
     set_runtimes("MD")
 end
 
+-- The Seed atlas's biome and structure rules (third_party/cubiomes-bedrock, MIT).
+target("cubiomes-bedrock")
+    set_kind("static")
+    set_languages("c11")
+    add_files("third_party/cubiomes-bedrock/*.c")
+    add_includedirs("third_party/cubiomes-bedrock", {public = true})
+    add_defines("_USE_MATH_DEFINES")
+    if is_plat("windows") then
+        set_toolchains("clang-cl")
+        add_cflags("-w", {tools = {"clang_cl"}})
+    end
+
 target("Lamium")
     if has_config("server_trace") then add_defines("LAMIUM_SERVER_TRACE") end
     if has_config("automation_trace") then add_defines("LAMIUM_AUTOMATION_TRACE") end
@@ -307,6 +319,7 @@ target("Lamium")
         add_syslinks("advapi32", "user32", "shell32")
     end
     add_packages("levilamina-client-sdk", "nlohmann_json", "zstd")
+    add_deps("cubiomes-bedrock")
     set_kind("shared")
     set_languages("c++20")
     set_symbols("debug")

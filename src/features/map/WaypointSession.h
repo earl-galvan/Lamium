@@ -49,6 +49,8 @@ struct Place {
     // The stores and ender chest counted for the plan, same rules; for a server its own file, never
     // one shared by every server.
     std::optional<std::filesystem::path> placesFile;
+    // The seed atlas's seed entered for this world (a server's seed is not sent), same rules.
+    std::optional<std::filesystem::path> seedFile;
 };
 Place place();
 }

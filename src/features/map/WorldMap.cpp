@@ -22,6 +22,8 @@
 #include "app/Runtime.h"
 #include "features/visuals/BlockHighlightHooks.h"
 #include "features/map/OreAtlasScan.h"
+#include "features/map/SeedAtlasEngine.h"
+#include "features/map/SeedAtlasSeed.h"
 #include "ui/ScrollDrag.h"
 #include "ui/DataNotice.h"
 #include "ui/Localization.h"
@@ -85,12 +87,15 @@ constexpr int slotCount = 96;
 constexpr int uploadsPerFrame = 6, uploadsWhileOpening = 16;
 // Slime chunk images (L-232) after the tiles and the two arrows.
 constexpr int slimeSlotCount = 48, slimeSlotBase = slotCount + 2;
+// The seed atlas's biome images, one per region, after the slime images.
+constexpr int biomeSlotCount = 48, biomeSlotBase = slimeSlotBase + slimeSlotCount;
 ResourceLocation const& slotLocation(int index) {
-    static std::array<ResourceLocation*, slimeSlotBase + slimeSlotCount> all{};
+    static std::array<ResourceLocation*, biomeSlotBase + biomeSlotCount> all{};
     auto& location = all[static_cast<size_t>(index)];
     if (!location) {
         auto name = index == slotCount ? std::string("lamium/worldmap/arrow")
             : index == slotCount + 1 ? std::string("lamium/worldmap/camera_arrow")
+            : index >= biomeSlotBase ? std::format("lamium/worldmap/biome/{}", index - biomeSlotBase)
             : index >= slimeSlotBase ? std::format("lamium/worldmap/slime/{}", index - slimeSlotBase)
                                      : std::format("lamium/worldmap/{}", index);
         location = new ResourceLocation(Core::PathView(name), ResourceFileSystem::Raw);
@@ -202,7 +207,8 @@ struct State {
     std::uint64_t oreRevision = 0;
     int oreDimension = -1;
     // A dot's block; an ore atlas dot also names its ore and color for the waypoint.
-    struct OreDot { float x, y; int wx, wy, wz; int color = -1; std::string_view nameKey; };
+    struct OreDot { float x, y; int wx, wy, wz; int color = -1; std::string_view nameKey; bool predicted = false; };
+    std::vector<seeds::RegionPtr> seedRegions;
     std::vector<ores::Hit> atlasHits;
     std::uint64_t atlasRevision = 0;
     int atlasDimension = -1;
@@ -779,6 +785,7 @@ std::vector<std::string> menuItems(Menu const& menu, WaypointSet const& set) {
             items.push_back(ui::translated("worldMap.openSeedMap"));
             items.push_back(ui::translated("worldMap.copySeed"));
         }
+        if (Runtime::instance().snapshot()->map.seedAtlas) items.push_back(ui::translated("worldMap.seedFromClipboard"));
     } else if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
         auto const* area = areaOf(menu.mark);
         auto visibility = ui::translated(area && area->visible ? "worldMap.hide" : "worldMap.show");
@@ -802,6 +809,12 @@ Request chooseMenu(int item) {
         target && item == static_cast<int>(menuItems(menu, set).size()) - 1) {
         state.menu.reset();
         teleport(*target);
+        return request;
+    }
+    if (menu.kind == MenuKind::Ground && item > 0 && item == (seedLinks() ? 3 : 1) && Runtime::instance().snapshot()->map.seedAtlas) {
+        state.menu.reset();
+        if (auto seed = seeds::seedFromClipboard()) say(ui::translated("worldMap.seedSet", seedText(*seed)));
+        else say(ui::translated("worldMap.seedInvalid"));
         return request;
     }
     if (menu.kind == MenuKind::Ground && item > 0) {
@@ -864,6 +877,23 @@ Hit const* hitAt(float x, float y) {
 std::optional<MarkKey> markerAt(float x, float y) { return markAt(state.markers, x, y); }
 // The highlighted block dot under (x, y): the nearest within 4 units, the
 // highest of a column stacked on one spot.
+// The seed atlas (experimental) on this map.
+bool seedAtlasShown(Settings::Map const& map) { return map.seedAtlas && onWorldMap(map.seedShownOn); }
+// The regions on screen into state.seedRegions; none when more than the biome images could show.
+void seedRegionsInView(std::uint64_t seed) {
+    auto const& view = state.view;
+    auto region = [](double block) { return seeds::regionOf(static_cast<int>(std::floor(block))); };
+    int x0 = region(view.worldX(0)), x1 = region(view.worldX(view.width)), z0 = region(view.worldZ(0)), z1 = region(view.worldZ(view.height));
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > biomeSlotCount) { state.seedRegions.clear(); return; }
+    seeds::regions(seed, state.dimension, x0, x1, z0, z1, state.seedRegions);
+}
+struct BiomeSlot {
+    std::optional<std::tuple<std::uint64_t, int, int, int>> key; // seed, dimension, region x, z
+    bool uploaded = false;
+    double used = 0;
+    unsigned readyAt = 0;
+};
+std::array<BiomeSlot, biomeSlotCount> biomeSlots;
 State::OreDot const* oreAt(float x, float y) {
     State::OreDot const* best = nullptr;
     float bestDistance = 4;
@@ -887,8 +917,16 @@ void openMenu(float x, float y) {
         menu.worldZ = ore->wz;
         menu.known = true;
         if (!ore->nameKey.empty()) {
-            menu.name = ui::translated(ore->nameKey);
+            menu.name = ore->predicted ? ui::translated("worldMap.predicted", ui::translated(ore->nameKey)) : ui::translated(ore->nameKey);
             menu.color = ore->color;
+        }
+        // A predicted structure has no height: the saved map's ground, else the player's.
+        if (ore->predicted) {
+            menu.known = false;
+            if (auto column = store::column(shownLayer(), ore->wx, ore->wz)) {
+                menu.worldY = column->height + 1;
+                menu.known = true;
+            } else if (auto spot = playerSpot()) menu.worldY = blockFloor(spot->y);
         }
         state.menu = menu;
         return;
@@ -901,6 +939,10 @@ void openMenu(float x, float y) {
         menu.worldY = column->height + 1;
         menu.known = true;
     } else if (auto spot = playerSpot()) menu.worldY = blockFloor(spot->y);
+    // The seed atlas's biomes shown: the waypoint is named after the biome there.
+    if (auto published = Runtime::instance().snapshot(); published && seedAtlasShown(published->map) && published->map.seedBiomes)
+        if (auto seed = state.client ? seeds::seed(*state.client) : std::nullopt)
+            if (auto biome = seeds::biomeAt(*seed, state.dimension, wx, wz)) menu.name = seeds::biomeName(*biome);
     state.menu = menu;
 }
 
@@ -1181,6 +1223,59 @@ void drawSlimeImages(MinecraftUIRenderContext& context, information::SlimeImageL
                 slot = SlimeSlot{};
         }
 }
+// The seed atlas's biomes: one image per region (4 blocks a pixel), washed
+// over the terrain under everything else; not drawn when zoomed out past
+// what the slots hold.
+void drawSeedBiomes(MinecraftUIRenderContext& context) {
+    auto published = Runtime::instance().snapshot();
+    if (!published || !seedAtlasShown(published->map) || !published->map.seedBiomes || !state.client) return;
+    auto seed = seeds::seed(*state.client);
+    if (!seed) return;
+    seedRegionsInView(*seed);
+    auto const& view = state.view;
+    double time = now();
+    int budget = 4;
+    std::array<bool, biomeSlotCount> usedNow{};
+    for (auto const& region : state.seedRegions) {
+        if (region->biomes.empty()) continue;
+        std::tuple key{region->seed, region->dimension, region->rx, region->rz};
+        int index = -1;
+        for (int i = 0; i < biomeSlotCount; ++i)
+            if (biomeSlots[static_cast<size_t>(i)].key == key) { index = i; break; }
+        if (index < 0) {
+            if (budget <= 0) continue;
+            auto age = [](BiomeSlot const& s) { return std::pair{s.key.has_value(), s.used}; };
+            for (int i = 0; i < biomeSlotCount; ++i)
+                if (!usedNow[static_cast<size_t>(i)]
+                    && (index < 0 || age(biomeSlots[static_cast<size_t>(i)]) < age(biomeSlots[static_cast<size_t>(index)])))
+                    index = i;
+            if (index < 0) continue;
+            --budget;
+            auto& slot = biomeSlots[static_cast<size_t>(index)];
+            std::vector<std::uint32_t> pixels(region->biomes.size());
+            for (size_t i = 0; i < pixels.size(); ++i) pixels[i] = (seeds::biomeColor(region->biomes[i]) & 0xFFFFFFu) | 102u << 24;
+            try {
+                if (upload(context.mClient, slotLocation(biomeSlotBase + index), pixels, seeds::biomeCells, slot.uploaded)) {
+                    slot.readyAt = tileFrame + 3;
+                    slot.uploaded = true;
+                    slot.key = key;
+                } else slot = BiomeSlot{};
+            } catch (...) { slot = BiomeSlot{}; }
+            if (!slot.key) continue;
+        }
+        auto& slot = biomeSlots[static_cast<size_t>(index)];
+        slot.used = time;
+        usedNow[static_cast<size_t>(index)] = true;
+        if (tileFrame < slot.readyAt) continue;
+        double b = seeds::regionBlocks;
+        float sx0 = static_cast<float>(snapToPixel(view.screenX(region->rx * b), state.pixelsPerUnit));
+        float sx1 = static_cast<float>(snapToPixel(view.screenX((region->rx + 1) * b), state.pixelsPerUnit));
+        float sy0 = static_cast<float>(snapToPixel(view.screenY(region->rz * b), state.pixelsPerUnit));
+        float sy1 = static_cast<float>(snapToPixel(view.screenY((region->rz + 1) * b), state.pixelsPerUnit));
+        if (!ui::runtimeImage(context, slotLocation(biomeSlotBase + index), {sx0, sy0, sx1 - sx0, sy1 - sy0}))
+            slot = BiomeSlot{};
+    }
+}
 void drawSlimeChunks(MinecraftUIRenderContext& context) {
     if (!slimeShown() || !slimeDrawable()) return;
     auto const& view = state.view;
@@ -1285,13 +1380,24 @@ void drawOres(MinecraftUIRenderContext& context) {
     auto const& view = state.view;
     std::array<std::vector<ui::ImageRect>, waypointColors.size()> byColor;
     std::vector<ui::ImageRect> shade;
-    auto dot = [&](int bx, int by, int bz, int color, std::string_view nameKey) {
+    auto dot = [&](int bx, int by, int bz, int color, std::string_view nameKey, bool predicted = false) {
         float x = static_cast<float>(view.screenX(bx + .5)), y = static_cast<float>(view.screenY(bz + .5));
-        if (x < -2 || y < -2 || x > view.width + 2 || y > view.height + 2) return;
-        state.ores.push_back({x, y, bx, by, bz, color, nameKey});
-        shade.push_back({x - 1.5f, y - 1.5f, 3, 3});
-        byColor[static_cast<size_t>(clampColor(color))].push_back({x - 1, y - 1, 2, 2});
+        if (x < -4 || y < -4 || x > view.width + 4 || y > view.height + 4) return;
+        state.ores.push_back({x, y, bx, by, bz, color, nameKey, predicted});
+        float half = predicted ? 2.5f : 1; // A structure is a larger square.
+        shade.push_back({x - half - .5f, y - half - .5f, 2 * half + 1, 2 * half + 1});
+        byColor[static_cast<size_t>(clampColor(color))].push_back({x - half, y - half, 2 * half, 2 * half});
     };
+    if (seedAtlasShown(published->map) && published->map.seedStructures)
+        if (auto seed = state.client ? seeds::seed(*state.client) : std::nullopt) {
+            seedRegionsInView(*seed);
+            auto filter = seeds::structureFilter(published->map);
+            for (auto const& region : state.seedRegions)
+                for (auto const& m : region->marks) {
+                    auto type = static_cast<size_t>(m.type);
+                    if (filter[type]) dot(m.x, 0, m.z, seeds::structureColors[type], seeds::structureKeys[type], true);
+                }
+        }
     if (published->visuals.blockHighlight && published->visuals.highlightOnMaps) {
         if (state.dimension != state.oreDimension) { state.oreDimension = state.dimension; state.oreRevision = 0; }
         visuals::highlight::marks(state.dimension, state.oreRevision, state.oreMarks);
@@ -1314,6 +1420,7 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
     auto& view = state.view;
     state.markers.clear();
     std::vector<MarkName> names;
+    drawSeedBiomes(context);
     drawSlimeChunks(context);
     drawAreas(context, names);
     drawOres(context);
@@ -2172,9 +2279,12 @@ void close() {
         if (state.cameraArrowUploaded) unload(*state.client, slotLocation(slotCount + 1));
         for (int i = 0; i < slimeSlotCount; ++i)
             if (slimeSlots[static_cast<size_t>(i)].uploaded) unload(*state.client, slotLocation(slimeSlotBase + i));
+        for (int i = 0; i < biomeSlotCount; ++i)
+            if (biomeSlots[static_cast<size_t>(i)].uploaded) unload(*state.client, slotLocation(biomeSlotBase + i));
     }
     slots = {};
     slimeSlots = {};
+    biomeSlots = {};
     state.arrowUploaded = false;
     state.cameraArrowUploaded = false;
     state.open = false;

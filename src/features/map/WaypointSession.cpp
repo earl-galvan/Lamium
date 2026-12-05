@@ -59,7 +59,7 @@ void log(std::string const& text) {
 // The data kinds kept per server, each in its own folder of the config folder.
 constexpr std::string_view mapFolder = "map", waypointFolder = "waypoints", schematicFolder = "schematics",
     deathFolder = "death-layouts", shapeFolder = "shapes", wantedFolder = "wanted",
-    placesFolder = "places";
+    placesFolder = "places", seedFolder = "seeds";
 // How much a key holds (servers::choose): its documents first, then the size of its map, counted up to a limit
 // so that a large map costs a bounded walk at join. Below zero: nothing is there.
 long long held(std::filesystem::path const& config, std::string const& key) {
@@ -84,7 +84,7 @@ long long held(std::filesystem::path const& config, std::string const& key) {
 bool anyData(std::filesystem::path const& config, std::string const& key) {
     if (held(config, key) >= 0) return true;
     std::error_code ignored;
-    for (auto folder : {shapeFolder, wantedFolder, placesFolder})
+    for (auto folder : {shapeFolder, wantedFolder, placesFolder, seedFolder})
         if (std::filesystem::is_regular_file(config / folder / (key + ".json"), ignored)) return true;
     return false;
 }
@@ -251,6 +251,8 @@ void attach() {
     catch (std::exception const& error) { log(std::string("no file for wanted items: ") + error.what()); }
     try { joined.placesFile = resolve(identity, "places.json", placesFolder, true); }
     catch (std::exception const& error) { log(std::string("no file for counted places: ") + error.what()); }
+    try { joined.seedFile = resolve(identity, "seed.json", seedFolder, true); }
+    catch (std::exception const& error) { log(std::string("no file for the seed atlas's seed: ") + error.what()); }
     try {
         destination = resolve(identity, "waypoints.json", waypointFolder, true);
         if (destination && std::filesystem::exists(*destination)) set = readWaypoints(*destination);
@@ -577,7 +579,7 @@ std::vector<SavedData> savedData() {
     std::string const current = !identity.local && identity.key ? *identity.key : std::string();
     // Every key any of the folders holds: data with only wanted items or counted places can be deleted too.
     std::set<std::string> keys;
-    for (auto folder : {mapFolder, waypointFolder, schematicFolder, deathFolder, shapeFolder, wantedFolder, placesFolder}) {
+    for (auto folder : {mapFolder, waypointFolder, schematicFolder, deathFolder, shapeFolder, wantedFolder, placesFolder, seedFolder}) {
         std::filesystem::directory_iterator it(config / folder, ignored), end;
         for (; !ignored && it != end && keys.size() < savedDataLimit; it.increment(ignored)) {
             auto name = it->path().filename().u8string();
@@ -775,7 +777,7 @@ bool removeData(SavedData const& item) {
     try {
         auto config = configFolder();
         std::vector<std::filesystem::path> files;
-        for (auto folder : {waypointFolder, schematicFolder, deathFolder, shapeFolder, wantedFolder, placesFolder})
+        for (auto folder : {waypointFolder, schematicFolder, deathFolder, shapeFolder, wantedFolder, placesFolder, seedFolder})
             files.push_back(config / folder / (item.key + ".json"));
         // The same path as resolve() gives the store.
         removed = remove(files, config / std::filesystem::u8path(mapFolder) / std::filesystem::path(item.key));

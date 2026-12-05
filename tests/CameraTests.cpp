@@ -75,6 +75,8 @@ int main() try {
     blockHighlightTests();
     extern void oreAtlasTests();
     oreAtlasTests();
+    extern void seedAtlasTests();
+    seedAtlasTests();
     extern void textEditTests();
     textEditTests();
     extern void calculatorTests();

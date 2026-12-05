@@ -42,9 +42,10 @@ stop and ask the maintainer (AGENTS.md "When to stop").
   window is unfocused, as is a lock the player switched on (Permanent Sneak
   and Sprint, Auto Attack/Use: what they asked for, not a stuck key), and an
   automatic item move that holds no input ends by itself (2026-11-26).
-- The map draws only what the client has seen; nothing predicted from the
-  seed (it would need a generator per game version and look as real as
-  recorded terrain).
+- The map draws only what the client has seen. The one exception is this
+  fork's Seed atlas: experimental, off by default, its biomes a wash over the
+  terrain and its structures named "(predicted)", because cubiomes-bedrock's
+  rules stop at Bedrock 26.40 and nothing of it is checked in this version.
 - Windows x64 with LeviLamina Client only; Android is not planned.
 - Prior art may inform behavior, but specs describe Lamium in its own terms
   and nothing is copied ([PROVENANCE.md](PROVENANCE.md)).

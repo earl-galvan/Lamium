@@ -224,6 +224,20 @@ the ore's exact block, named and colored after the ore. Off by default. Some
 servers may treat it as unfair; a server with anti-xray sends hidden or fake
 ores, so dots there can be missing or wrong.
 
+#### Seed atlas
+
+Experimental, off by default. Biomes washed over the maps and structures as
+larger squares, predicted from the world seed with cubiomes-bedrock (rules
+written for Bedrock up to 26.40, not checked against this version: every
+structure may be missing or misplaced). A switch per structure, for biomes and
+for structures. In singleplayer the seed comes from the world; on a server or
+Realm copy the seed number and right-click the world map: "Use the seed from
+the clipboard" (kept per server beside its waypoints, never sent anywhere).
+Right-click a structure for a waypoint named "<structure> (predicted)" at its
+predicted X/Z, on the recorded ground or else at your height; right-click
+elsewhere for one named after the biome there. Zoomed far out the world map
+shows neither.
+
 #### Waypoints
 
 Waypoints, with one added where you die, shown on the maps and in the world,

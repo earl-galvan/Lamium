@@ -236,6 +236,10 @@ struct Settings {
         int oreRadius = 32;              // Blocks around the player that are scanned.
         int oreMinY = -64, oreMaxY = 320; // Scanned heights.
         bool oreCoal = true, oreCopper = true, oreIron = true, oreGold = true, oreRedstone = true, oreLapis = true, oreDiamond = true, oreEmerald = true, oreQuartz = true, oreNetherGold = true, oreAncientDebris = true;
+        // Seed atlas (experimental): biomes and structures predicted from the seed.
+        bool seedAtlas = false, seedBiomes = true, seedStructures = true;
+        int seedShownOn = 0;
+        bool seedVillage = true, seedDesertPyramid = true, seedJungleTemple = true, seedSwampHut = true, seedIgloo = true, seedOceanRuin = true, seedShipwreck = true, seedMonument = true, seedMansion = true, seedOutpost = true, seedRuinedPortal = true, seedAncientCity = true, seedTrailRuins = true, seedTrialChambers = true, seedNetherPortal = true, seedFortress = true, seedBastion = true, seedEndCity = true;
         int worldMapList = 0; // The side panel's list (L-204): 0 waypoints, 1 schematics, 2 shapes.
     } map;
     struct Schematic {
@@ -513,7 +517,7 @@ struct Settings {
         map.waypointMeasure = std::clamp(map.waypointMeasure, 0, 1);
         map.caveView = std::clamp(map.caveView, 0, 2);
         map.netherView = std::clamp(map.netherView, 0, 3);
-        for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn, &map.oreShownOn}) *shownOn = map::clampShownOn(*shownOn);
+        for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn, &map.oreShownOn, &map.seedShownOn}) *shownOn = map::clampShownOn(*shownOn);
         map.oreRadius = std::clamp(map.oreRadius, 16, 256);
         map.oreMinY = std::clamp(map.oreMinY, -64, 320);
         map.oreMaxY = std::clamp(map.oreMaxY, map.oreMinY, 320);

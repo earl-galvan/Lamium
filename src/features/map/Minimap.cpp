@@ -25,6 +25,8 @@
 #include "features/visuals/PackImage.h"
 #include "features/visuals/BlockHighlightHooks.h"
 #include "features/map/OreAtlasScan.h"
+#include "features/map/SeedAtlasEngine.h"
+#include "features/map/SeedAtlasSeed.h"
 #include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
@@ -87,6 +89,27 @@
 
 namespace lamium::map {
 namespace {
+// The seed atlas's biome colors per map pixel (0 where no region is ready),
+// built with the terrain like the slime mask.
+std::vector<std::uint32_t> biomeWashOf(ViewTransform const& view, double centerX, double centerZ, double blocks, int pixels,
+                                       std::vector<seeds::RegionPtr> const& regions) {
+    std::vector<std::uint32_t> wash(static_cast<size_t>(pixels) * static_cast<size_t>(pixels), 0);
+    double scale = pixels / std::max(1.0, blocks);
+    for (int y = 0; y < pixels; ++y)
+        for (int x = 0; x < pixels; ++x) {
+            auto w = view.toWorld((x + .5 - pixels / 2.0) / scale, (y + .5 - pixels / 2.0) / scale);
+            int bx = static_cast<int>(std::floor(centerX + w.x)), bz = static_cast<int>(std::floor(centerZ + w.z));
+            int rx = seeds::regionOf(bx), rz = seeds::regionOf(bz);
+            for (auto const& r : regions) {
+                if (r->rx != rx || r->rz != rz) continue;
+                if (r->biomes.empty()) break;
+                int cx = (bx - rx * seeds::regionBlocks) / seeds::biomeStep, cz = (bz - rz * seeds::regionBlocks) / seeds::biomeStep;
+                wash[static_cast<size_t>(y * pixels + x)] = seeds::biomeColor(r->biomes[static_cast<size_t>(cz * seeds::biomeCells + cx)]);
+                break;
+            }
+        }
+    return wash;
+}
 // Texture side: enough for the usual size, finer while enlarged.
 constexpr int normalPixels = 256, enlargedPixels = 512;
 std::atomic<bool> enlargeHeld{false};
@@ -207,6 +230,10 @@ struct State {
     int oreDimension = -1;
     // The ore atlas's hits, copied when they change.
     std::vector<ores::Hit> atlasHits;
+    // The seed atlas: its regions, and the biome wash built from them per compose.
+    std::vector<seeds::RegionPtr> seedRegions;
+    std::vector<std::uint32_t> biomeWash;
+    std::pair<unsigned, std::size_t> biomeWashKey{~0u, 0};
     std::uint64_t atlasRevision = 0;
     int atlasDimension = -1;
     struct Key {
@@ -226,6 +253,7 @@ struct State {
         bool camera = false;
         double cameraAngle = 0;
         bool slime = false;
+        std::size_t biomes = 0; // Regions in the biome wash; 0 none.
         std::vector<PlacedDot> dots;
         struct Mark {
             double x, y;
@@ -236,6 +264,7 @@ struct State {
         };
         std::vector<Mark> marks;
         std::vector<Mark> ores; // Block highlight's blocks, in their By type colors
+        std::vector<Mark> structures; // The seed atlas's predicted structures
         struct Outline {
             std::array<Point, 4> corners;
             std::uint32_t color;
@@ -968,6 +997,34 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                 overlay.ores.push_back({std::round(p.x), std::round(p.y), m.color});
             }
         }
+        // The seed atlas: biomes washed over the terrain, structures as large dots.
+        if (settings.seedAtlas && onMinimap(settings.seedShownOn) && (settings.seedBiomes || settings.seedStructures)) {
+            if (auto seed = seeds::seed(client)) {
+                double reach = blocks * .75;
+                seeds::regions(*seed, view->dimension, seeds::regionOf(static_cast<int>(std::floor(centerX - reach))),
+                               seeds::regionOf(static_cast<int>(std::floor(centerX + reach))),
+                               seeds::regionOf(static_cast<int>(std::floor(centerZ - reach))),
+                               seeds::regionOf(static_cast<int>(std::floor(centerZ + reach))), state.seedRegions);
+                if (settings.seedBiomes && !state.seedRegions.empty()) {
+                    std::pair key{state.composes, state.seedRegions.size()};
+                    if (key != state.biomeWashKey) {
+                        state.biomeWash = biomeWashOf(transform, centerX, centerZ, blocks, pixels, state.seedRegions);
+                        state.biomeWashKey = key;
+                    }
+                    overlay.biomes = state.seedRegions.size();
+                }
+                if (settings.seedStructures) {
+                    auto filter = seeds::structureFilter(settings);
+                    for (auto const& region : state.seedRegions)
+                        for (auto const& m : region->marks) {
+                            auto type = static_cast<std::size_t>(m.type);
+                            if (!filter[type] || std::abs(m.x - centerX) > reach || std::abs(m.z - centerZ) > reach) continue;
+                            auto p = worldToPixel(transform, centerX, centerZ, m.x + .5, m.z + .5, blocks, pixels);
+                            overlay.structures.push_back({std::round(p.x), std::round(p.y), seeds::structureColors[type]});
+                        }
+                }
+            }
+        }
         // The ore atlas: ores read from received chunks, in their ore's color.
         if (settings.oreAtlas && onMinimap(settings.oreShownOn)) {
             if (view->dimension != state.atlasDimension) { state.atlasDimension = view->dimension; state.atlasRevision = 0; }
@@ -1018,6 +1075,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             || !(std::abs(overlay.angle - shown.angle) < .004) || !(std::abs(overlay.x - shown.x) < .25)
             || !(std::abs(overlay.y - shown.y) < .25) || overlay.camera != shown.camera
             || !(std::abs(overlay.cameraAngle - shown.cameraAngle) < .004) || overlay.slime != shown.slime
+            || overlay.biomes != shown.biomes || overlay.structures != shown.structures
             || overlay.dots != shown.dots || overlay.marks != shown.marks || overlay.ores != shown.ores
             || overlay.outlines != shown.outlines;
         if (redraw && !state.terrain.empty()) {
@@ -1026,8 +1084,13 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             if (overlay.slime && state.slime.size() == state.image.size())
                 for (size_t i = 0; i < state.image.size(); ++i)
                     if (state.slime[i]) state.image[i] = washPixel(state.image[i], waypointColors[3], state.slime[i] == slimeBorder ? .55f : .3f);
+            if (overlay.biomes && state.biomeWash.size() == state.image.size())
+                for (size_t i = 0; i < state.image.size(); ++i)
+                    if (state.biomeWash[i]) state.image[i] = washPixel(state.image[i], state.biomeWash[i], .4f);
             // The look agreed in docs/demos/minimap.html, smaller on wide maps.
             double unit = marker * dotScale(blocksAcross(zoom));
+            for (auto const& s : overlay.structures)
+                drawDot(state.image, pixels, s.x + .5, s.y + .5, 3.5 * unit, 2.5 * unit, waypointColors[static_cast<size_t>(clampColor(s.color))], 1.f);
             for (auto const& ore : overlay.ores)
                 drawDot(state.image, pixels, ore.x + .5, ore.y + .5, 1.5 * unit, unit, waypointColors[static_cast<size_t>(clampColor(ore.color))], 1.f);
             for (auto const& outline : overlay.outlines) {

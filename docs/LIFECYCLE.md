@@ -44,6 +44,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Target icons | own | polled | n/a: draw-only |
 | Minimap | own | n/a: per frame | CustomInput (held keys) |
 | Ore atlas | own: the switch off drops the scan | own (world exit and join, dimension) | n/a: draw-only |
+| Seed atlas | own: off draws nothing; the generator thread idles | n/a: results are keyed by seed and dimension, the entered seed per joined world | n/a: draw-only |
 | Waypoints | own | n/a: arrival per frame | n/a: holds no input |
 | World map store | own | n/a: regions per dimension | n/a: holds no input |
 | Waypoint markers | n/a: draw-only | n/a: per frame | CustomInput (held key) |
