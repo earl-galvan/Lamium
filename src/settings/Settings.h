@@ -514,7 +514,7 @@ struct Settings {
         map.caveView = std::clamp(map.caveView, 0, 2);
         map.netherView = std::clamp(map.netherView, 0, 3);
         for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn, &map.oreShownOn}) *shownOn = map::clampShownOn(*shownOn);
-        map.oreRadius = std::clamp(map.oreRadius / 16 * 16, 16, 256);
+        map.oreRadius = std::clamp(map.oreRadius, 16, 256);
         map.oreMinY = std::clamp(map.oreMinY, -64, 320);
         map.oreMaxY = std::clamp(map.oreMaxY, map.oreMinY, 320);
         if (!std::isfinite(map.waypointDistance)) map.waypointDistance = 0;
