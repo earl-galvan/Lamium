@@ -1,5 +1,6 @@
 #include "features/map/SeedAtlasSeed.h"
 #include "app/AtomicFile.h"
+#include "app/Runtime.h"
 #include "app/Desktop.h"
 #include "features/map/SeedAtlas.h"
 #include "features/map/WaypointSession.h"
@@ -14,6 +15,19 @@ namespace lamium::map::seeds {
 namespace {
 unsigned loadedWorld = 0;
 std::optional<std::uint64_t> entered;
+std::optional<std::pair<unsigned, std::uint64_t>> logged;
+
+// Once per world and seed, so a wrong map can be traced to the seed it used.
+std::optional<std::uint64_t> noted(std::optional<std::uint64_t> value, char const* source) {
+    if (value && logged != std::pair{loadedWorld, *value}) {
+        logged = std::pair{loadedWorld, *value};
+        try {
+            Runtime::instance().self().getLogger().info("Seed atlas: seed {} ({}), cubiomes-bedrock rules up to 26.40",
+                                                        static_cast<std::int64_t>(*value), source);
+        } catch (...) {}
+    }
+    return value;
+}
 
 void load() {
     auto place = waypoints::place();
@@ -32,12 +46,12 @@ void load() {
 
 std::optional<std::uint64_t> seed(IClientInstance& client) {
     load();
-    if (entered) return entered;
+    if (entered) return noted(entered, "entered");
     try {
         auto* player = client.getLocalPlayer();
         if (!player) return std::nullopt;
         auto value = static_cast<std::uint64_t>(player->getLevel().getLevelSeed64().mValue);
-        if (value) return value;
+        if (value) return noted(value, "from the world");
     } catch (...) {}
     return std::nullopt;
 }

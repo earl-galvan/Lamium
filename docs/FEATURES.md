@@ -233,10 +233,15 @@ structure may be missing or misplaced). A switch per structure, for biomes and
 for structures. In singleplayer the seed comes from the world; on a server or
 Realm copy the seed number and right-click the world map: "Use the seed from
 the clipboard" (kept per server beside its waypoints, never sent anywhere).
-Right-click a structure for a waypoint named "<structure> (predicted)" at its
-predicted X/Z, on the recorded ground or else at your height; right-click
-elsewhere for one named after the biome there. Zoomed far out the world map
-shows neither.
+The world map's Information panel has two layer switches, Seed map (the
+biomes, at the Seed map opacity setting; 100% hides the terrain) and
+Structures. The bottom bar shows the predicted biome beside the game's own
+where chunks are loaded, and a structure's name and X/Z under the pointer.
+Overworld biomes are taken at the predicted surface height. Right-click a
+structure for a waypoint named "<structure> (predicted)" at its predicted
+X/Z, on the recorded ground or else at your height; right-click elsewhere for
+one named after the biome there. Zoomed far out the world map shows neither.
+The log names the seed used (`Seed atlas: seed ...`).
 
 #### Waypoints
 

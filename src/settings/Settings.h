@@ -239,6 +239,7 @@ struct Settings {
         // Seed atlas (experimental): biomes and structures predicted from the seed.
         bool seedAtlas = false, seedBiomes = true, seedStructures = true;
         int seedShownOn = 0;
+        int seedOpacity = 40; // The seed map over the terrain, percent.
         bool seedVillage = true, seedDesertPyramid = true, seedJungleTemple = true, seedSwampHut = true, seedIgloo = true, seedOceanRuin = true, seedShipwreck = true, seedMonument = true, seedMansion = true, seedOutpost = true, seedRuinedPortal = true, seedAncientCity = true, seedTrailRuins = true, seedTrialChambers = true, seedNetherPortal = true, seedFortress = true, seedBastion = true, seedEndCity = true;
         int worldMapList = 0; // The side panel's list (L-204): 0 waypoints, 1 schematics, 2 shapes.
     } map;
@@ -519,6 +520,7 @@ struct Settings {
         map.netherView = std::clamp(map.netherView, 0, 3);
         for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn, &map.oreShownOn, &map.seedShownOn}) *shownOn = map::clampShownOn(*shownOn);
         map.oreRadius = std::clamp(map.oreRadius, 16, 256);
+        map.seedOpacity = std::clamp(map.seedOpacity, 10, 100);
         map.oreMinY = std::clamp(map.oreMinY, -64, 320);
         map.oreMaxY = std::clamp(map.oreMaxY, map.oreMinY, 320);
         if (!std::isfinite(map.waypointDistance)) map.waypointDistance = 0;

@@ -137,7 +137,7 @@ enum class Target {
     CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
     Center, Recording, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
-    InfoButton, InfoPanel, InfoSlime, InfoRadar, // The Information button and its panel (L-297).
+    InfoButton, InfoPanel, InfoSlime, InfoRadar, InfoSeedMap, InfoStructures, // The Information button and its panel (L-297).
     // The side panel: its background, header buttons, list and editor.
     Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Temporary, Swatch, Delete, OpenScreen,
     PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
@@ -190,7 +190,7 @@ struct State {
     // The Information button, its panel and the panel's rows (L-297).
     bool infoPanel = false;
     Rect infoButton;
-    std::array<Rect, 2> infoRows{};
+    std::array<Rect, 4> infoRows{};
     struct Drag {
         float x, y;
         double centerX, centerZ;
@@ -450,7 +450,9 @@ void act(Target target) {
         state.kindMenu = false;
         break;
     case Target::InfoSlime:
-    case Target::InfoRadar: toggleInfo(target); break;
+    case Target::InfoRadar:
+    case Target::InfoSeedMap:
+    case Target::InfoStructures: toggleInfo(target); break;
     case Target::CaveToggle: toggleCave(); break;
     case Target::BroadToggle:
         if (state.cave) state.broad = !state.broad;
@@ -496,9 +498,21 @@ void toggleLayer(Target target) {
 }
 // Information (L-297): why the panel cannot switch slime chunks or the radar
 // on this map, if it cannot.
+constexpr std::array<Target, 4> infoTargets{Target::InfoSlime, Target::InfoRadar, Target::InfoSeedMap, Target::InfoStructures};
+bool seedInfo(Target target) { return target == Target::InfoSeedMap || target == Target::InfoStructures; }
+std::string_view infoName(Target target) {
+    return target == Target::InfoSlime ? "feature.slimeChunks" : target == Target::InfoRadar ? "feature.radar"
+        : target == Target::InfoSeedMap ? "worldMap.seedMap" : "mapSeedStructures";
+}
+// A seed row is on only with the Seed atlas itself on.
+bool infoOn(Settings::Map const& map, Target target) {
+    return target == Target::InfoSlime ? map.worldMapSlime : target == Target::InfoRadar ? map.radar
+        : map.seedAtlas && (target == Target::InfoSeedMap ? map.seedBiomes : map.seedStructures);
+}
 std::optional<std::string_view> infoBlocked(Target target) {
     auto const published = Runtime::instance().snapshot();
     auto const& map = published->map;
+    if (seedInfo(target)) return onWorldMap(map.seedShownOn) ? std::nullopt : std::optional<std::string_view>("worldMap.blockedMinimap");
     bool slime = target == Target::InfoSlime;
     if (slime && state.dimension != 0) return "worldMap.blockedOverworld";
     if (!onWorldMap(slime ? map.slimeShownOn : map.radarShownOn)) return "worldMap.blockedMinimap";
@@ -507,8 +521,15 @@ std::optional<std::string_view> infoBlocked(Target target) {
 void toggleInfo(Target target) {
     if (infoBlocked(target)) return;
     auto value = Runtime::instance().preferences();
-    bool& on = target == Target::InfoSlime ? value.map.worldMapSlime : value.map.radar;
-    on = !on;
+    if (seedInfo(target)) {
+        // Switching a seed layer on also switches the (experimental) atlas on.
+        bool& layer = target == Target::InfoSeedMap ? value.map.seedBiomes : value.map.seedStructures;
+        if (!value.map.seedAtlas) value.map.seedAtlas = layer = true;
+        else layer = !layer;
+    } else {
+        bool& on = target == Target::InfoSlime ? value.map.worldMapSlime : value.map.radar;
+        on = !on;
+    }
     if (!Runtime::instance().save(value)) log("could not save the information switches");
 }
 // The feature's own switch (L-313): with it off the screen still shows what
@@ -888,7 +909,7 @@ void seedRegionsInView(std::uint64_t seed) {
     seeds::regions(seed, state.dimension, x0, x1, z0, z1, state.seedRegions);
 }
 struct BiomeSlot {
-    std::optional<std::tuple<std::uint64_t, int, int, int>> key; // seed, dimension, region x, z
+    std::optional<std::tuple<std::uint64_t, int, int, int, int>> key; // seed, dimension, region x, z, opacity
     bool uploaded = false;
     double used = 0;
     unsigned readyAt = 0;
@@ -1238,7 +1259,7 @@ void drawSeedBiomes(MinecraftUIRenderContext& context) {
     std::array<bool, biomeSlotCount> usedNow{};
     for (auto const& region : state.seedRegions) {
         if (region->biomes.empty()) continue;
-        std::tuple key{region->seed, region->dimension, region->rx, region->rz};
+        std::tuple key{region->seed, region->dimension, region->rx, region->rz, published->map.seedOpacity};
         int index = -1;
         for (int i = 0; i < biomeSlotCount; ++i)
             if (biomeSlots[static_cast<size_t>(i)].key == key) { index = i; break; }
@@ -1253,7 +1274,8 @@ void drawSeedBiomes(MinecraftUIRenderContext& context) {
             --budget;
             auto& slot = biomeSlots[static_cast<size_t>(index)];
             std::vector<std::uint32_t> pixels(region->biomes.size());
-            for (size_t i = 0; i < pixels.size(); ++i) pixels[i] = (seeds::biomeColor(region->biomes[i]) & 0xFFFFFFu) | 102u << 24;
+            auto alpha = static_cast<std::uint32_t>(published->map.seedOpacity * 255 / 100) << 24;
+            for (size_t i = 0; i < pixels.size(); ++i) pixels[i] = (seeds::biomeColor(region->biomes[i]) & 0xFFFFFFu) | alpha;
             try {
                 if (upload(context.mClient, slotLocation(biomeSlotBase + index), pixels, seeds::biomeCells, slot.uploaded)) {
                     slot.readyAt = tileFrame + 3;
@@ -1553,10 +1575,9 @@ void layerSymbol(MinecraftUIRenderContext& context, int kind, float x, float cy,
 }
 std::optional<Target> infoRowAt(float x, float y) {
     if (!state.infoPanel) return std::nullopt;
-    constexpr std::array<Target, 2> rows{Target::InfoSlime, Target::InfoRadar};
-    for (size_t i = 0; i < rows.size(); ++i) {
+    for (size_t i = 0; i < infoTargets.size(); ++i) {
         auto const& r = state.infoRows[i];
-        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return rows[i];
+        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return infoTargets[i];
     }
     return std::nullopt;
 }
@@ -1564,11 +1585,15 @@ std::string infoRowText(Target target) {
     auto const published = Runtime::instance().snapshot();
     auto const& map = published->map;
     bool slime = target == Target::InfoSlime;
-    auto name = ui::translated(slime ? "feature.slimeChunks" : "feature.radar");
+    auto name = ui::translated(infoName(target));
     if (auto why = infoBlocked(target)) return ui::translated(*why, name);
-    bool on = slime ? map.worldMapSlime : map.radar;
+    bool on = infoOn(map, target);
     auto text = ui::translated("worldMap.layerShown", name, ui::translated(on ? "on" : "off"));
     if (slime && on && !slimeDrawable()) text += "  " + ui::translated("worldMap.slimeZoomIn");
+    if (seedInfo(target) && on) {
+        if (!state.client || !seeds::seed(*state.client)) text += "  " + ui::translated("worldMap.seedNone");
+        else if (state.seedRegions.empty()) text += "  " + ui::translated("worldMap.slimeZoomIn");
+    }
     return text;
 }
 void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending, bool recording) {
@@ -1723,6 +1748,16 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         if (!biome.empty()) where += "  " + biome;
         else if (!column) where += "  " + ui::translated("worldMap.unrecorded");
         if (slimeShown() && slimeCache(blockFloor(wx / 16.0), blockFloor(wz / 16.0))) where += "  " + ui::translated("debugSlimeChunk");
+        // The seed atlas beside the game's own biome, so the two can be compared;
+        // over a structure, its name and predicted place instead.
+        if (auto published = Runtime::instance().snapshot(); published && seedAtlasShown(published->map))
+            if (auto seed = state.client ? seeds::seed(*state.client) : std::nullopt) {
+                if (auto const* dot = oreAt(state.pointer.x, state.pointer.y); dot && dot->predicted)
+                    where = std::format("{}  X {}  Z {}", ui::translated("worldMap.predicted", ui::translated(dot->nameKey)), dot->wx, dot->wz);
+                else if (published->map.seedBiomes)
+                    if (auto predicted = seeds::biomeAt(*seed, state.dimension, wx, wz))
+                        where += "  " + ui::translated("worldMap.seedPredicted", seeds::biomeName(*predicted));
+            }
     } else if (overSwitch) {
         auto const& name = switchTexts[*overSwitch];
         where = blocked == Blocked::HeadingOff ? ui::translated("worldMap.blockedHeading", name)
@@ -1769,7 +1804,7 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     state.infoRows = {};
     if (!state.infoPanel) return;
     constexpr float w = 160, rowH = 16;
-    constexpr std::array<Target, 2> rows{Target::InfoSlime, Target::InfoRadar};
+    auto const& rows = infoTargets;
     float h = rows.size() * rowH + 4;
     float available = size.x - state.panelWidth - 3;
     float left = std::clamp(state.infoButton.x, 3.f, std::max(3.f, available - w));
@@ -1788,15 +1823,22 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         if (!why && hovering(left + 1, y, w - 2, rowH)) ui::fill(context, left + 1, y, w - 2, rowH, ui::palette::white, .07f);
         float alpha = why ? .35f : 1.f;
         if (slime) layerSymbol(context, 3, x, cy, alpha);
-        else radarSymbol(context, x, cy, alpha);
-        ui::label(context, x + 12, y + 3 + inset, w - 60, ui::translated(slime ? "feature.slimeChunks" : "feature.radar"),
+        else if (target == Target::InfoSeedMap) {
+            // Four biome colors in a square.
+            for (int c = 0; c < 4; ++c)
+                ui::fill(context, x + (c % 2) * 4, cy - 4 + (c / 2) * 4, 4, 4, rgb(seeds::biomeColor(std::array{1, 4, 7, 2}[static_cast<size_t>(c)])), alpha);
+        } else if (target == Target::InfoStructures) {
+            ui::fill(context, x, cy - 4, 8, 8, ui::palette::shade, .85f * alpha);
+            ui::fill(context, x + 1, cy - 3, 6, 6, rgb(waypointColors[2]), alpha);
+        } else radarSymbol(context, x, cy, alpha);
+        ui::label(context, x + 12, y + 3 + inset, w - 60, ui::translated(infoName(target)),
                   why ? ui::palette::faint : ui::palette::text);
         if (why) {
             auto hint = ui::translated(slime && state.dimension != 0 ? "worldMap.overworldOnly" : "worldMap.minimapOnly");
             float hw = ui::textWidth(context, hint);
             ui::label(context, left + w - 5 - hw, y + 3 + inset, hw + 2, hint, ui::palette::faint);
         } else {
-            ui::toggleSwitch(context, left + w - 5 - ui::switchWidth, cy - ui::switchHeight / 2, slime ? map.worldMapSlime : map.radar);
+            ui::toggleSwitch(context, left + w - 5 - ui::switchWidth, cy - ui::switchHeight / 2, infoOn(map, target));
         }
         state.hits.push_back({left, y, w, rowH, target});
         state.infoRows[i] = {left, y, w, rowH};
@@ -2296,7 +2338,8 @@ void close() {
     commitName();
 }
 bool infoPanelTarget(Target target) {
-    return target == Target::InfoButton || target == Target::InfoPanel || target == Target::InfoSlime || target == Target::InfoRadar;
+    return target == Target::InfoButton || target == Target::InfoPanel || target == Target::InfoSlime || target == Target::InfoRadar
+        || seedInfo(target);
 }
 bool cavePanelTarget(Target target) {
     switch (target) {

@@ -56,9 +56,24 @@ RegionPtr build(Generator& g, Key const& key) {
     r.z = z0 / biomeStep;
     r.sx = biomeCells;
     r.sz = biomeCells;
-    r.y = 63 / biomeStep; // Sea level: 1.18 biomes change with height.
+    r.y = 64 / biomeStep;
     r.sy = 1;
-    if (int* cells = allocCache(&g, r)) {
+    if (dimension == 0) {
+        // The Overworld's biome at its surface, as the game names the biome
+        // where one stands: 1.18 biomes change with height (caves, peaks).
+        // Water stands at sea level.
+        std::vector<float> heights(static_cast<std::size_t>(biomeCells * biomeCells));
+        if (mapApproxHeight(heights.data(), nullptr, &g, nullptr, r.x, r.z, biomeCells, biomeCells) == 0) {
+            region->biomes.resize(heights.size());
+            for (int cz = 0; cz < biomeCells; ++cz)
+                for (int cx = 0; cx < biomeCells; ++cx) {
+                    auto i = static_cast<std::size_t>(cz * biomeCells + cx);
+                    int y = std::max(static_cast<int>(std::floor(heights[i])), 63);
+                    int id = getBiomeAt(&g, biomeStep, r.x + cx, y / biomeStep, r.z + cz);
+                    region->biomes[i] = static_cast<std::uint8_t>(std::clamp(id, 0, 255));
+                }
+        }
+    } else if (int* cells = allocCache(&g, r)) {
         if (genBiomes(&g, cells, r) == 0) {
             region->biomes.resize(static_cast<std::size_t>(biomeCells * biomeCells));
             for (std::size_t i = 0; i < region->biomes.size(); ++i)

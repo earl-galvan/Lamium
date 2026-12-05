@@ -254,6 +254,7 @@ struct State {
         double cameraAngle = 0;
         bool slime = false;
         std::size_t biomes = 0; // Regions in the biome wash; 0 none.
+        float biomeAlpha = 0;
         std::vector<PlacedDot> dots;
         struct Mark {
             double x, y;
@@ -1012,6 +1013,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                         state.biomeWashKey = key;
                     }
                     overlay.biomes = state.seedRegions.size();
+                    overlay.biomeAlpha = settings.seedOpacity / 100.f;
                 }
                 if (settings.seedStructures) {
                     auto filter = seeds::structureFilter(settings);
@@ -1075,7 +1077,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             || !(std::abs(overlay.angle - shown.angle) < .004) || !(std::abs(overlay.x - shown.x) < .25)
             || !(std::abs(overlay.y - shown.y) < .25) || overlay.camera != shown.camera
             || !(std::abs(overlay.cameraAngle - shown.cameraAngle) < .004) || overlay.slime != shown.slime
-            || overlay.biomes != shown.biomes || overlay.structures != shown.structures
+            || overlay.biomes != shown.biomes || overlay.biomeAlpha != shown.biomeAlpha || overlay.structures != shown.structures
             || overlay.dots != shown.dots || overlay.marks != shown.marks || overlay.ores != shown.ores
             || overlay.outlines != shown.outlines;
         if (redraw && !state.terrain.empty()) {
@@ -1086,7 +1088,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                     if (state.slime[i]) state.image[i] = washPixel(state.image[i], waypointColors[3], state.slime[i] == slimeBorder ? .55f : .3f);
             if (overlay.biomes && state.biomeWash.size() == state.image.size())
                 for (size_t i = 0; i < state.image.size(); ++i)
-                    if (state.biomeWash[i]) state.image[i] = washPixel(state.image[i], state.biomeWash[i], .4f);
+                    if (state.biomeWash[i]) state.image[i] = washPixel(state.image[i], state.biomeWash[i], overlay.biomeAlpha);
             // The look agreed in docs/demos/minimap.html, smaller on wide maps.
             double unit = marker * dotScale(blocksAcross(zoom));
             for (auto const& s : overlay.structures)

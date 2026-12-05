@@ -371,6 +371,7 @@ Json encode(Settings const& settings) {
                  {"oreAncientDebris", settings.map.oreAncientDebris},
                  {"seedAtlas", settings.map.seedAtlas}, {"seedBiomes", settings.map.seedBiomes},
                  {"seedStructures", settings.map.seedStructures}, {"seedShownOn", settings.map.seedShownOn},
+                 {"seedOpacity", settings.map.seedOpacity},
                  {"seedVillage", settings.map.seedVillage},
                  {"seedDesertPyramid", settings.map.seedDesertPyramid},
                  {"seedJungleTemple", settings.map.seedJungleTemple},
@@ -713,6 +714,7 @@ Settings decodeSettings(std::string_view text) {
         value.map.seedBiomes = settingsValue(map, "seedBiomes", value.map.seedBiomes);
         value.map.seedStructures = settingsValue(map, "seedStructures", value.map.seedStructures);
         value.map.seedShownOn = settingsValue(map, "seedShownOn", value.map.seedShownOn);
+        value.map.seedOpacity = settingsValue(map, "seedOpacity", value.map.seedOpacity);
         value.map.seedVillage = settingsValue(map, "seedVillage", value.map.seedVillage);
         value.map.seedDesertPyramid = settingsValue(map, "seedDesertPyramid", value.map.seedDesertPyramid);
         value.map.seedJungleTemple = settingsValue(map, "seedJungleTemple", value.map.seedJungleTemple);
