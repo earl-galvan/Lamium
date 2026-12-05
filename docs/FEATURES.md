@@ -164,7 +164,12 @@ and shulker boxes included. A list, opened from the
 settings row, shows the listed types with a count of those nearby, removes
 them, and adds any block type by searching its name or ID. Matching uses the
 block name only, so deepslate ores are their own types. With many blocks in view, only the nearest glow.
-Some servers may treat Through walls as unfair.
+The ore key (unbound by default) lists every ore type at once, deepslate and
+Nether ores and lit redstone ore included, or removes them all when every one
+is listed. Color "By type" draws each type still, in its own color: ores take
+one near their own, other types the next color in turn.
+Some servers may treat Through walls as unfair. On servers with anti-xray,
+ores the server hides or fakes are highlighted as they were sent.
 
 ### Map
 

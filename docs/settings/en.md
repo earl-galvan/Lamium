@@ -351,10 +351,11 @@ Make the block types you pick glow in rainbow colors or one color, so they stand
 | Setting | Default | Description |
 |---|---|---|
 | Through walls | Off | Also show the glowing faces behind walls, fainter. Only faces you could see with FreeCamera count: a face touching air, water or another see-through block. Blocks buried on every side still never show. |
-| Color | Rainbow | Rainbow flows across the world and pulses. A single color stays still and costs less: its glow is not rebuilt every frame. |
+| Color | Rainbow | Rainbow flows across the world and pulses. A single color stays still and costs less: its glow is not rebuilt every frame. By type gives each block type its own still color; ores take one near their own. |
 | Strength | 50% | How strongly the glowing faces are colored. 50% is the standard look; at 0% only the edges show. Range: 0 to 100 |
 | Highlight the aimed block type (again to remove) | — | Runs once per press. |
 | Open the block highlight list | — | Runs once per press. |
+| Highlight every ore type (again to remove them) | — | Runs once per press. |
 
 ### Map
 

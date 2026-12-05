@@ -25,7 +25,6 @@
 #include <string>
 #include <tuple>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 namespace lamium::visuals::highlight {
@@ -33,7 +32,7 @@ namespace {
 // The designated type names chunk-build threads look for. Replaced, never
 // changed, on the client thread; builders take a copy when `generation` moves.
 struct Table {
-    std::unordered_set<std::string> names;
+    std::unordered_map<std::string, std::uint8_t> names; // type name -> palette color
 };
 std::mutex tableLock;
 std::shared_ptr<Table const> table;
@@ -98,8 +97,10 @@ bool tessellateMarked(BlockSource const* region, Tessellator& tessellator, Block
         try { if (region) capture->dimension = static_cast<int>(region->getDimensionId()); } catch (...) {}
     }
     bool wanted = false;
+    std::uint8_t color = 0;
     try {
-        if (auto current = currentTable(); current && !current->names.empty()) wanted = current->names.contains(block.getTypeName());
+        if (auto current = currentTable(); current && !current->names.empty())
+            if (auto found = current->names.find(block.getTypeName()); found != current->names.end()) { wanted = true; color = found->second; }
     } catch (...) {}
     if (!wanted) return draw();
     size_t before = tessellator.mMeshData->mPositions->size();
@@ -110,7 +111,7 @@ bool tessellateMarked(BlockSource const* region, Tessellator& tessellator, Block
         if (faceSamples.fetch_add(1, std::memory_order_relaxed) < 6)
             Runtime::instance().self().getLogger().debug("Block highlight: exposed faces {:06b} ({} set), {} vertices added",
                 bits, std::popcount(bits), added);
-        if (capture && bits) capture->marks.push_back({{pos.x, pos.y, pos.z}, bits});
+        if (capture && bits) capture->marks.push_back({{pos.x, pos.y, pos.z}, bits, color});
     } catch (...) {}
     return result;
 }
@@ -205,7 +206,7 @@ std::vector<Entry> const& wantedList() {
 std::unordered_map<RenderChunkCoordinator const*, unsigned> built;
 void publish(std::vector<Entry> const& entries) {
     auto next = std::make_shared<Table>();
-    for (auto const& e : entries) next->names.insert(e.name);
+    for (auto const& e : entries) next->names.emplace(e.name, static_cast<std::uint8_t>(e.color));
     {
         std::lock_guard lock(tableLock);
         table = next->names.empty() ? nullptr : std::shared_ptr<Table const>(std::move(next));

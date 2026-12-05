@@ -16,7 +16,7 @@
 namespace lamium::visuals::highlight {
 struct Entry {
     std::string name; // the block's type name, e.g. "minecraft:diamond_ore"
-    int color = 0;    // a waypoint palette index; saved, unused since the rainbow (2026-11-08)
+    int color = 0;    // a waypoint palette index; the "By type" look draws with it
     bool operator==(Entry const&) const = default;
 };
 inline constexpr size_t maxEntries = 32;
@@ -84,12 +84,54 @@ inline constexpr std::array<std::string_view, 17> suggestedNames{
     "minecraft:deepslate_iron_ore", "minecraft:wet_sponge", "minecraft:mob_spawner", "minecraft:trial_spawner", "minecraft:vault",
     "minecraft:budding_amethyst", "minecraft:suspicious_sand", "minecraft:suspicious_gravel", "minecraft:end_portal_frame"};
 
+// Ores: one key lists every ore type the game has (or unlists them all when
+// every one is listed), each in a waypoint palette color near the ore's own.
+// Bedrock keeps lit redstone ore as its own type, so it is listed too.
+struct Ore { std::string_view name; int color; };
+inline constexpr std::array<Ore, 21> ores{{
+    {"minecraft:coal_ore", 11}, {"minecraft:deepslate_coal_ore", 11},
+    {"minecraft:copper_ore", 1}, {"minecraft:deepslate_copper_ore", 1},
+    {"minecraft:iron_ore", 9}, {"minecraft:deepslate_iron_ore", 9},
+    {"minecraft:gold_ore", 2}, {"minecraft:deepslate_gold_ore", 2},
+    {"minecraft:redstone_ore", 0}, {"minecraft:deepslate_redstone_ore", 0},
+    {"minecraft:lit_redstone_ore", 0}, {"minecraft:lit_deepslate_redstone_ore", 0},
+    {"minecraft:lapis_ore", 6}, {"minecraft:deepslate_lapis_ore", 6},
+    {"minecraft:diamond_ore", 5}, {"minecraft:deepslate_diamond_ore", 5},
+    {"minecraft:emerald_ore", 3}, {"minecraft:deepslate_emerald_ore", 3},
+    {"minecraft:quartz_ore", 10}, {"minecraft:nether_gold_ore", 2}, {"minecraft:ancient_debris", 8}}};
+// Lists every ore `exists` accepts that is not listed yet (Added, or Full
+// when the list ran out of room first), or, when all of them are listed
+// already, removes them (Removed). Invalid when the game has none.
+template <class Exists>
+Change toggleOres(std::vector<Entry>& entries, Exists&& exists) {
+    auto listed = [&](std::string_view name) {
+        return std::any_of(entries.begin(), entries.end(), [&](Entry const& e) { return e.name == name; });
+    };
+    bool any = false, missing = false;
+    for (auto const& ore : ores)
+        if (exists(ore.name)) { any = true; missing = missing || !listed(ore.name); }
+    if (!any) return Change::Invalid;
+    if (!missing) {
+        std::erase_if(entries, [](Entry const& e) {
+            return std::any_of(ores.begin(), ores.end(), [&](Ore const& o) { return o.name == e.name; });
+        });
+        return Change::Removed;
+    }
+    for (auto const& ore : ores) {
+        if (!exists(ore.name) || listed(ore.name)) continue;
+        if (entries.size() >= maxEntries) return Change::Full;
+        entries.push_back({std::string(ore.name), ore.color});
+    }
+    return Change::Added;
+}
+
 // A designated block seen while a chunk section was built: its cell, the
 // faces the game drew (bits in the game's facing order: down, up, north,
 // south, west, east). The glow overlay draws these.
 struct Mark {
     overlay::Cell cell;
     std::uint8_t faces = 0;
+    std::uint8_t color = 0; // its entry's palette index
     bool operator==(Mark const&) const = default;
 };
 // The game's facing bit for each overlay face (overlay::Face order).
@@ -136,10 +178,11 @@ inline std::array<float, 3> hueColor(float hue, float saturation = .8f) {
 }
 // The glow's look (decided 2026-11-09): the flowing rainbow, or one still
 // color from the Shapes palette, which keeps its meshes between frames.
-enum class Look { Rainbow, Cyan, Yellow, Pink, White };
-inline constexpr std::array<std::string_view, 5> lookNames{"rainbow", "cyan", "yellow", "pink", "white"};
-inline constexpr std::array<std::string_view, 5> lookLabels{"highlightColor.rainbow", "shape.color.cyan", "shape.color.yellow",
-                                                            "shape.color.pink", "shape.color.white"};
+// By type draws each type, still, in its entry's palette color.
+enum class Look { Rainbow, Cyan, Yellow, Pink, White, ByType };
+inline constexpr std::array<std::string_view, 6> lookNames{"rainbow", "cyan", "yellow", "pink", "white", "bytype"};
+inline constexpr std::array<std::string_view, 6> lookLabels{"highlightColor.rainbow", "shape.color.cyan", "shape.color.yellow",
+                                                            "shape.color.pink", "shape.color.white", "highlightColor.byType"};
 inline constexpr bool animated(Look look) { return look == Look::Rainbow; }
 // A still look's color (WorldOverlay's shape colors); white for the rainbow.
 inline constexpr std::array<float, 3> lookColor(Look look) {

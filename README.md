@@ -153,6 +153,9 @@ requests are handled.
 
 - Some servers may treat seeing mobs and players through walls (Radar, Block
   highlight's "Through walls") as unfair.
+- Block highlight shows only the blocks the server sends. A server with
+  anti-xray (such as Paper's, also behind Geyser) sends hidden or fake ores,
+  so ores highlighted there can be missing or wrong.
 - Map areas recorded before 0.7.0 keep their old colors for add-on blocks
   until they are scanned again.
 - Radar mob faces: a saved setting from before keeps dots; switch "Players

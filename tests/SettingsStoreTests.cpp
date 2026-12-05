@@ -45,6 +45,8 @@ void settingsStoreTests() {
         auto look = decodeSettings(R"({"visuals":{"highlightColor":"pink","highlightStrength":250}})").visuals;
         check(look.highlightColor == visuals::highlight::Look::Pink && look.highlightStrength == 100,
               "the highlight color loads by name and the strength is clamped");
+        check(decodeSettings(R"({"visuals":{"highlightColor":"bytype"}})").visuals.highlightColor == visuals::highlight::Look::ByType,
+              "the By type look loads");
         check(decodeSettings(R"({"visuals":{"highlightColor":"teal"}})").visuals.highlightColor == visuals::highlight::Look::Rainbow,
               "an unknown highlight color falls back to the rainbow");
     }

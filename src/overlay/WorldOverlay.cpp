@@ -11,6 +11,7 @@
 #include "overlay/ShapeSession.h"
 #include "overlay/ShapeWorkspace.h"
 #include "features/map/WaypointSession.h"
+#include "features/map/Waypoints.h"
 #include "features/recipes/RecipeState.h"
 #include "features/interaction/BreakingRestriction.h"
 #include "features/visuals/BlockHighlightHooks.h"
@@ -357,6 +358,7 @@ struct GlowState {
     std::uint64_t revision = 0;
     std::vector<visuals::highlight::Mark> marks;
     std::vector<CellFace> faces;
+    std::vector<std::uint8_t> faceColors; // each face's mark color, for the By type look
     std::uint64_t facesRevision = 0; // bumped whenever `faces` is rechosen
     int dimension = 0;
     double prunedAt = 0;
@@ -368,6 +370,7 @@ GlowState glow;
 void releaseGlow() {
     glow.marks.clear();
     glow.faces.clear();
+    glow.faceColors.clear();
     glow.revision = 0;
     glow.chosenAt.reset();
     glow.capped = false;
@@ -403,8 +406,12 @@ void drawHighlightGlow(BaseActorRenderContext& context, IClientInstance& client,
     if (changed || moved) {
         auto chosen = visuals::highlight::chooseNearest(glow.marks, eye, visuals::highlight::maxGlowFaces);
         glow.faces.clear();
+        glow.faceColors.clear();
         ++glow.facesRevision;
-        for (size_t i = 0; i < chosen.count; ++i) visuals::highlight::appendFaces(glow.faces, glow.marks[i]);
+        for (size_t i = 0; i < chosen.count; ++i) {
+            visuals::highlight::appendFaces(glow.faces, glow.marks[i]);
+            glow.faceColors.resize(glow.faces.size(), glow.marks[i].color);
+        }
         if (chosen.capped) glow.chosenAt = eye;
         else glow.chosenAt.reset();
         if (chosen.capped && !glow.capped) {
@@ -422,6 +429,11 @@ void drawHighlightGlow(BaseActorRenderContext& context, IClientInstance& client,
     auto const look = visuals.highlightColor;
     bool const animated = visuals::highlight::animated(look);
     auto const stillColor = visuals::highlight::lookColor(look);
+    bool const byType = look == visuals::highlight::Look::ByType;
+    auto const typeColor = [](std::uint8_t index) {
+        auto c = map::waypointColors[static_cast<size_t>(map::clampColor(index))];
+        return std::array{map::channel(c, 0) / 255.f, map::channel(c, 1) / 255.f, map::channel(c, 2) / 255.f};
+    };
     size_t const perFace = material.twoSided ? 8 : 4;
     GlowParts::Key const key{glow.facesRevision, look, visuals.highlightStrength, material.variant};
     // Rebuilds batch `index` of `parts` with the colors and pulse of `at`;
@@ -441,8 +453,11 @@ void drawHighlightGlow(BaseActorRenderContext& context, IClientInstance& client,
         if (withFaces) batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(part.size() * perFace), false);
         Tessellator edges(screen.tessellator.mBufferResourceService);
         if (withEdges) edges.begin({}, mce::PrimitiveMode::LineList, static_cast<int>(part.size() * 8), false);
-        for (auto const& face : part) {
-            auto [r, g, b] = animated ? visuals::highlight::hueColor(visuals::highlight::rainbowHue(at, face.cell)) : stillColor;
+        for (size_t i = 0; i < part.size(); ++i) {
+            auto const& face = part[i];
+            auto [r, g, b] = animated ? visuals::highlight::hueColor(visuals::highlight::rainbowHue(at, face.cell))
+                           : byType   ? typeColor(glow.faceColors[first + i])
+                                      : stillColor;
             auto corners = faceVertices(face);
             if (withFaces) {
                 batch.color(r, g, b, faceAlpha);

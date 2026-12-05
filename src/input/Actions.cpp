@@ -40,6 +40,7 @@
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/input/KeyboardRemappingLayout.h"
 #include "mc/client/options/IOptionRegistry.h"
+#include "mc/world/level/block/registry/BlockTypeRegistry.h"
 
 namespace lamium {
 namespace {
@@ -379,6 +380,18 @@ void executeAction(IClientInstance& client, input::Action action) {
         if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save block highlight list"); return; }
         ui::showMessageToast(ui::translated(change == visuals::highlight::Change::Added ? "highlight.added" : "highlight.removed",
                                             block.buildDescriptionName()));
+        return;
+    }
+    if (action == input::Action::HighlightOres) {
+        auto change = visuals::highlight::toggleOres(value.visuals.highlightBlocks, [](std::string_view name) {
+            try { return BlockTypeRegistry::get().lookupByName(HashedString{std::string(name)}) != nullptr; } catch (...) { return false; }
+        });
+        if (change == visuals::highlight::Change::Invalid) return;
+        if (change != visuals::highlight::Change::Removed) value.visuals.blockHighlight = true;
+        if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save block highlight list"); return; }
+        ui::showMessageToast(ui::translated(change == visuals::highlight::Change::Removed ? "highlight.oresRemoved"
+                                            : change == visuals::highlight::Change::Full  ? "highlight.full"
+                                                                                          : "highlight.oresAdded"));
         return;
     }
     // A game HUD part's key steps it through Standard, Placed and Hidden (L-334).

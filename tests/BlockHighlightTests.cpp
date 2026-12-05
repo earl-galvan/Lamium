@@ -55,6 +55,24 @@ void blockHighlightTests() {
     list.back().color = paletteSize - 1;
     toggle(list, "minecraft:emerald_ore");
     check(list.back().color == 0, "colors wrap around the palette");
+    {
+        auto all = [](std::string_view) { return true; };
+        std::vector<Entry> ore{{"minecraft:stone", 4}, {"minecraft:diamond_ore", 7}};
+        check(toggleOres(ore, all) == Change::Added && ore.size() == 1 + ores.size(), "the ore key lists every ore once beside other types");
+        check(ore[1].color == 7 && ore.back().name == "minecraft:ancient_debris" && ore.back().color == 8,
+              "an ore already listed keeps its color; new ones take their own");
+        check(toggleOres(ore, all) == Change::Removed && ore.size() == 1 && ore[0].name == "minecraft:stone",
+              "pressed again with every ore listed, it removes only the ores");
+        auto noLit = [](std::string_view n) { return !n.starts_with("minecraft:lit_"); };
+        std::vector<Entry> some;
+        check(toggleOres(some, noLit) == Change::Added && some.size() == ores.size() - 2, "ores missing from the game are skipped");
+        check(toggleOres(some, noLit) == Change::Removed && some.empty(), "missing ores do not keep the list from counting as complete");
+        check(toggleOres(some, [](std::string_view) { return false; }) == Change::Invalid && some.empty(), "no ore in the game changes nothing");
+        std::vector<Entry> crowded;
+        for (size_t i = 0; i + 3 < maxEntries; ++i) crowded.push_back({"minecraft:block_" + std::to_string(i), 0});
+        check(toggleOres(crowded, all) == Change::Full && crowded.size() == maxEntries, "ores fill the list up to its bound");
+        check(lookNames.back() == "bytype" && !animated(Look::ByType), "By type is a still look saved as bytype");
+    }
     std::vector<Entry> full;
     for (size_t i = 0; i < maxEntries; ++i) toggle(full, "minecraft:block_" + std::to_string(i));
     check(toggle(full, "minecraft:one_more") == Change::Full && full.size() == maxEntries, "the list is bounded");
